@@ -3705,30 +3705,6 @@ function viewHb(r){
     f.items.push(n);renderHb();dirty();const all=document.querySelectorAll('#hbits .space');all[all.length-1]?.scrollIntoView({behavior:'smooth',block:'start'})};
   saveBar(r);
 }
-function hbSheet(r){
-  const f=r.form,cb=(on,l)=>`${on?'■':'□'}${l}`,u=v=>`<span class="ul">${v!=null&&v!==''?esc(v):'&emsp;&emsp;'}</span>`;
-  const rd=d=>{if(!d)return '　　年　　月　　日';const [y,m,dd]=d.split('-');return `${+y-1911}年${+m}月${+dd}日`};
-  const item=(x,i)=>{const A=hbArea(x);return `<div class="dsp"><div class="dsph">${i+1}.查驗內容:綜合消防栓箱(埋入式)　廠牌:${u(x.brand)}</div><div class="pp">
-    <div>箱體尺寸:${HB_SIZES.map(z=>cb(x.size===z,z)).join('　')}</div>
-    <div>實測:${u(x.mW)} x ${u(x.mH)} x ${u(x.mD)}　${cb(x.thk,'厚度2.0mm')} 實測:${u(x.thkA)}mm</div>
-    <div>${cb(x.steel,'鋼板製箱，外加烤漆塗裝')}</div>
-    <div>${cb(x.area,'表面積＞0.7m²')} 實測:${u(x.aW)}m x ${u(x.aH)}m = ${u(A==null?'':A)}m²</div>
-    <div>${cb(!!x.hole,'開孔大小')} ${cb(x.hole==='ψ55','ψ55')}　${cb(x.hole==='ψ82','ψ82')}</div>
-    <div>${cb(x.drain,'排水孔預留ψ3/4(20mm)')}</div>
-    <div>排水孔距箱體 設計:${u(x.drD)}　實際:${u(x.drA)}</div>
-  </div></div>`};
-  return `<div class="sheet dsheet">
-    ${d72Head(r,`${hbLoc(f)}（綜合消防栓箱）`)}
-      <tr><td colspan="4" class="dbody"><b>抽驗情形：</b>${f.items.map(item).join('<hr>')}</td></tr>
-      <tr><td colspan="4"><b>二、查驗結果</b><br>${cb(f.result==='ok','合格，符合圖說規範規定內容。')}<br>${cb(f.result==='ng','不合格，')}　執行 ${cb(f.fixType==='改善','改善')} ${cb(f.fixType==='拆除重作','拆除重作')}<br>
-        ${cb(!!f.ncr,'不合格改善報告書編號')}：NCR-QB-${u(f.ncr)}號　改善期限：${rd(f.deadline)}</td></tr>
-      <tr><td colspan="4"><b>三、缺失改善通知單簽收單位：</b>${u(f.signUnit)}　日期：${f.signDate?rd(f.signDate):u('')}</td></tr>
-      <tr><td colspan="4"><b>四、複驗結果：</b><br>${cb(f.recheck==='ok','合格')}　${cb(f.recheck==='ng','不合格')}<br>改善報告書編號：NCR-QB-${u(f.ncr2)}號　日期：${f.ncr2Date?rd(f.ncr2Date):u('')}</td></tr>
-      <tr><td colspan="4">備註：${esc(f.remark||'').replace(/\n/g,'<br>')}</td></tr>
-    </table>
-    <div class="dsign"><div>監造主任：</div><div>監造工程師：</div></div>
-  </div>`;
-}
 function hbPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item='綜合消防栓箱(埋入式)查驗',where=hbLoc(f);
@@ -3827,25 +3803,34 @@ function viewHrv(r){
     f.items.push(n);renderHrv();dirty();const all=document.querySelectorAll('#hrvits .space');all[all.length-1]?.scrollIntoView({behavior:'smooth',block:'start'})};
   saveBar(r);
 }
+/* 表5-5 材料/設備品質抽驗紀錄表（共用） */
+function sheet55(r,name,rows){
+  const p=proj(r.projectId)||{},v=x=>esc(x==null?'':x);
+  return `<div class="sheet psheet"><h3>表5-5材料/設備品質抽驗紀錄表</h3>
+    <div class="dsub">表單編號：${/^p-nycuh/.test(r.projectId)?'10812-SB-':''}</div>
+    <table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:8%"><col style="width:30%"><col style="width:14%"></colgroup>
+      <tr><td class="k">工程名稱</td><td colspan="4">${v(p.name)}</td></tr>
+      <tr><td class="k">材料/設備名稱</td><td colspan="2">${v(name)}</td><td colspan="2" style="padding:0"><table style="width:100%;height:100%;border-collapse:collapse;margin:0"><tr><td class="k" style="border:0;border-right:1px solid #000;width:45%">檢查日期</td><td class="c" style="border:0;white-space:nowrap">${rocDate(r.date)}</td></tr></table></td></tr>
+      <tr><th>抽驗項目</th><th>抽驗標準</th><th>抽驗<br>數量</th><th>抽驗值</th><th>抽驗結果</th></tr>
+      ${rows}<tr><td></td><td class="c">以下空白</td><td></td><td></td><td></td></tr>
+      <tr><td class="k">說明</td><td colspan="4" class="small">1.『抽驗結果』為抽驗值與抽驗標準之比較，填寫『合格』、『不合格』。<br>2.抽驗不合格則登錄至「材料設備檢（試）驗管制總表」第○項進行追蹤改善</td></tr>
+    </table><div class="dsign"><div>監造主任：</div><div>監造人員簽名：</div></div>
+    <div class="pfoot">${v(p.sup||'')}${/劉培森/.test(p.sup||'')?'<br>Ricky Liu &amp; Associates':''}</div></div>`;
+}
 function hrvSheet(r){
-  const f=r.form,cb=(on,l)=>`${on?'■':'□'}${l}`,u=v=>`<span class="ul">${v!=null&&v!==''?esc(v):'&emsp;&emsp;'}</span>`,e_=v=>esc(v||'');
-  const rd=d=>{if(!d)return '　　年　　月　　日';const [y,m,dd]=d.split('-');return `${+y-1911}年${+m}月${+dd}日`};
-  const item=(x,i)=>{const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};
-    const rows=HRV_E.map(([k,l],j)=>{const [k2,l2]=HRV_S[j];return `<tr><td class="k">${l}</td><td>${e_(st.e[k])}</td><td>${e_(ac.e[k])}</td><td class="k">${l2}</td><td>${e_(st.s[k2])}</td><td>${e_(ac.s[k2])}</td></tr>`}).join('');
-    return `<div class="dsp"><div class="dsph">${i+1}.型號:${u(x.no)}　機型:${u(x.mtype)}　廠牌:${u(x.brand)}</div>
-    <table class="hrvtab"><colgroup><col style="width:15%"><col style="width:18%"><col style="width:17%"><col style="width:15%"><col style="width:18%"><col style="width:17%"></colgroup>
-      <tr><th>風車組(排)</th><th>標準值</th><th>實際值</th><th>風車組(送)</th><th>標準值</th><th>實際值</th></tr>${rows}</table></div>`};
-  return `<div class="sheet dsheet">
-    ${d72Head(r,`${hrvLoc(f)}（全熱交換器）`)}
-      <tr><td colspan="4" class="dbody"><b>抽驗情形：</b>${f.items.map(item).join('<hr>')}</td></tr>
-      <tr><td colspan="4"><b>二、查驗結果</b><br>${cb(f.result==='ok','合格，符合圖說規範規定內容。')}<br>${cb(f.result==='ng','不合格，')}　執行 ${cb(f.fixType==='改善','改善')} ${cb(f.fixType==='拆除重作','拆除重作')}<br>
-        ${cb(!!f.ncr,'不合格改善報告書編號')}：NCR-QB-${u(f.ncr)}號　改善期限：${rd(f.deadline)}</td></tr>
-      <tr><td colspan="4"><b>三、缺失改善通知單簽收單位：</b>${u(f.signUnit)}　日期：${f.signDate?rd(f.signDate):u('')}</td></tr>
-      <tr><td colspan="4"><b>四、複驗結果：</b><br>${cb(f.recheck==='ok','合格')}　${cb(f.recheck==='ng','不合格')}<br>改善報告書編號：NCR-QB-${u(f.ncr2)}號　日期：${f.ncr2Date?rd(f.ncr2Date):u('')}</td></tr>
-      <tr><td colspan="4">備註：${esc(f.remark||'').replace(/\n/g,'<br>')}</td></tr>
-    </table>
-    <div class="dsign"><div>監造主任：</div><div>監造工程師：</div></div>
-  </div>`;
+  const v=x=>esc(x==null?'':x),ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
+  const rows=r.form.items.map(x=>{const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};
+    const one=(g,R,t)=>`<tr><td class="c">全熱交換器<br>${v(x.no)}${x.mtype?'<br>'+v(x.mtype):''}<br>(${t})</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${v(st[g][k])}`).join('<br>')}</td><td class="c">1</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${ul(ac[g][k])}`).join('<br>')}</td><td class="c"></td></tr>`;
+    return one('e',HRV_E,'排風')+one('s',HRV_S,'送風')}).join('');
+  return sheet55(r,'全熱交換器',rows);
+}
+function hbSheet(r){
+  const v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,ul=x=>`<span class="ul">${x!=null&&x!==''?v(x):'&emsp;&emsp;'}</span>`;
+  const rows=r.form.items.map(x=>{const A=hbArea(x);
+    const std=[`廠牌:${v(x.brand)}`,`箱體尺寸:${v(x.size)}`,'厚度:2.0mm','鋼板製箱，外加烤漆塗裝','表面積＞0.7m²',`開孔大小:${v(x.hole)}`,'排水孔預留ψ3/4(20mm)',`排水孔距箱體 設計:${v(x.drD)}`].join('<br>');
+    const got=[cb(!!x.brand,'廠牌:'+v(x.brand)),`箱體尺寸實測:${ul(x.mW)}x${ul(x.mH)}x${ul(x.mD)}`,`${cb(x.thk,'厚度')} 實測:${ul(x.thkA)}mm`,cb(x.steel,'鋼板製箱，外加烤漆塗裝'),`${cb(x.area,'表面積')} ${ul(x.aW)}m x ${ul(x.aH)}m = ${ul(A==null?'':A)}m²`,`${cb(!!x.hole,'開孔大小')} ${cb(x.hole==='ψ55','ψ55')} ${cb(x.hole==='ψ82','ψ82')}`,cb(x.drain,'排水孔預留ψ3/4(20mm)'),`排水孔距箱體 實際:${ul(x.drA)}`].join('<br>');
+    return `<tr><td class="c">綜合消防栓箱<br>(埋入式)</td><td class="small">${std}</td><td class="c">1</td><td class="small">${got}</td><td class="c"></td></tr>`}).join('');
+  return sheet55(r,'綜合消防栓箱(埋入式)',rows);
 }
 function hrvPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];

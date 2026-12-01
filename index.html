@@ -1086,7 +1086,7 @@ async function newRec(ck,tk,md,variant){
   if(variant==='wpipe'){r.kind='wpipe';r.items=[];r.form=newWpForm()}
   if(variant==='wbox'){r.kind='slab';r.items=[];r.form=newSlabForm(ck);r.form.zone='wall';r.form.part='';r.form.items[0].face='牆'}
   if(tk==='hrv'){r.kind='hrv';r.items=[];r.form=newHrvForm();r.location='';r.stage='材料進場'}
-  if(tk==='hydrant'){r.kind='hbox';r.items=[];r.form=newHbForm();r.location='';r.stage='材料進場'}
+  if(tk==='hydrant'){r.kind='hbox';r.items=[];r.form=newHbForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(md==='work'&&tk==='pump'){r.kind='pump';r.items=[];r.form=newPumpForm();r.location=pumpLoc(r.form);r.stage='施工完成'}
   if(md==='work'&&tk==='gen'){r.kind='gen';r.form=newGenForm();r.location=r.form.info.place;r.stage='廠驗'}
   if(md==='work'&&tk==='test'){r.kind='wtest';r.form=newTestForm();r.loc={floor:'',part:'',note:''}}
@@ -1306,7 +1306,7 @@ function photoWhere(r){return r.kind==='hrv'?hrvLoc(r.form):r.kind==='hbox'?hbLo
 function photoTarget(r,p){
   if(!p.ref)return '';
   if(r.kind==='hrv'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].no||''}`.trim():''}
-  if(r.kind==='hbox'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}箱 ${r.form.items[n].space||''}`.trim():''}
+  if(r.kind==='hbox'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}箱`:''}
   if(r.kind==='pump'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].pump||''} ${r.form.items[n].no||''}`.trim():''}
   if(r.kind==='wpipe'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}處 ${r.form.items[n].space||''} ${wpName(r.form.items[n])}`.trim():''}
   if(r.kind==='dfit'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}處 ${r.form.items[n].space||''}${r.form.items[n].name?' '+dfName(r.form.items[n]):''}`.trim():''}
@@ -3623,16 +3623,14 @@ const HB_TYPE={key:'hydrant',name:'消防栓箱',code:'HB',hint:'綜合消防栓
 const HB_SIZES=['950 x 1280 x 180','1000 x 1350 x 220'];
 const newHbItem=()=>({id:uid(),space:'',pos:'',brand:'',size:'',mW:'',mH:'',mD:'',thk:false,thkA:'',steel:false,area:false,aW:'',aH:'',hole:'',holeChk:false,drain:false,drD:'',drA:''});
 const newHbForm=()=>({floor:'',part:'',items:[newHbItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
-const hbLoc=f=>[f.floor,f.part].filter(Boolean).join(' ');
+const hbLoc=f=>f.part||MAT_LOC;
 const hbArea=x=>{const a=parseFloat(x.aW),b=parseFloat(x.aH);return isNaN(a)||isNaN(b)?null:Math.round(a*b*1000)/1000};
 function hbItemHTML(i,x){
   const b=`items.${i}`,A=hbArea(x);
   return `<div class="space">
     <div class="sphead"><span class="spno num">${i+1}</span>
-      <label class="field grow"><span>空間／編號</span>${spaceInput(b,x,'例：2F 走廊')}</label>
-      ${axisHTML(b,x)}</div>
+      <label class="field grow"><span>廠牌</span>${inp(b+'.brand',x.brand,'廠牌')}</label></div>
     <div class="pbody" style="border-top:0;padding:0;background:none">
-      <label class="field"><span>廠牌</span>${inp(b+'.brand',x.brand,'廠牌')}</label>
       ${fl('箱體尺寸',opts(b+'.size',HB_SIZES,'one',x.size),1)}
       <div class="fld wide"><span>實測尺寸（mm）</span><div class="meas"><label>寬${inp(b+'.mW',x.mW,'',1)}</label><label>高${inp(b+'.mH',x.mH,'',1)}</label><label>深${inp(b+'.mD',x.mD,'',1)}</label></div></div>
       <div class="fld wide"><span>厚度</span><div class="meas"><div class="opts" style="align-self:end">${chk(b+'.thk','厚度2.0mm',x.thk)}</div><label>實測 mm${inp(b+'.thkA',x.thkA,'mm',1)}</label></div></div>
@@ -3658,9 +3656,8 @@ function viewHb(r){
   <section><p class="label">基本資料</p>
     <div class="panel fields">
       <label class="field"><span>查驗日期</span><input type="date" id="f_date" value="${esc(r.date)}"></label>
-      <label class="field"><span>樓層</span><select data-path="floor"><option value="">請選擇樓層</option>${floorsOf(r.projectId).map(x=>`<option ${x===f.floor?'selected':''}>${x}</option>`).join('')}${f.floor&&!floorsOf(r.projectId).includes(f.floor)?`<option selected>${esc(f.floor)}</option>`:''}</select></label>
-      <label class="field" style="grid-column:1/-1"><span>部位／說明</span><input type="text" data-path="part" value="${esc(f.part)}" placeholder="例：牆"></label>
-      <div class="field" style="grid-column:1/-1"><span>抽查位置（自動組合）</span><div class="locv" id="locView">${esc(hbLoc(f))||'—'}</div></div>
+      <label class="field"><span>存放位置</span><input type="text" data-path="part" value="${esc(f.part||'')}" list="hbLocList" placeholder="${MAT_LOC}"><datalist id="hbLocList"><option>${MAT_LOC}</option></datalist></label>
+      <div class="field" style="grid-column:1/-1;display:none"><div class="locv" id="locView">${esc(hbLoc(f))}</div></div>
     </div></section>
   <section><p class="label">消防栓箱　共 <span class="num" id="hbCount">${f.items.length}</span> 箱</p>
     <div id="hbits" class="spaces"></div>
@@ -3685,7 +3682,7 @@ function viewHb(r){
     const ax=path.match(/^items\.(\d+)\.(px1|px2|py1|py2)$/);if(ax){const x=f.items[+ax[1]];x.pos=axisPos(x)}
     const sp=path.match(/^items\.(\d+)\.space$/);if(sp){const x=f.items[+sp[1]];if(applyRoom(x)){refreshPhotos();toast(`${x.space}：${x.pos}`)}}
     if(path==='floor')setTimeout(refreshPhotos,0);
-    if(path==='floor'||path==='part'){r.location=hbLoc(f);$('#locView').textContent=r.location||'—'}
+    if(path==='floor'||path==='part'){r.location=hbLoc(f);$('#locView').textContent=r.location}
     if(path==='result')$('#ngWrap').hidden=f.result!=='ng';
     const m=path.match(/^items\.(\d+)\.(aW|aH)$/);if(m){const x=f.items[+m[1]],A=hbArea(x),el=v.querySelector(`[data-harea="${m[1]}"]`);if(el)el.textContent=A==null?'':`= ${A} m² ${A>0.7?'（＞0.7m²）':'（未達0.7m²）'}`}
   };
@@ -3711,7 +3708,7 @@ function viewHb(r){
 function hbSheet(r){
   const f=r.form,cb=(on,l)=>`${on?'■':'□'}${l}`,u=v=>`<span class="ul">${v!=null&&v!==''?esc(v):'&emsp;&emsp;'}</span>`;
   const rd=d=>{if(!d)return '　　年　　月　　日';const [y,m,dd]=d.split('-');return `${+y-1911}年${+m}月${+dd}日`};
-  const item=(x,i)=>{const A=hbArea(x);return `<div class="dsp"><div class="dsph">${i+1}.查驗內容:綜合消防栓箱(埋入式)　空間:${u(x.space)}　位置:${u(posOf(x))}　廠牌:${u(x.brand)}</div><div class="pp">
+  const item=(x,i)=>{const A=hbArea(x);return `<div class="dsp"><div class="dsph">${i+1}.查驗內容:綜合消防栓箱(埋入式)　廠牌:${u(x.brand)}</div><div class="pp">
     <div>箱體尺寸:${HB_SIZES.map(z=>cb(x.size===z,z)).join('　')}</div>
     <div>實測:${u(x.mW)} x ${u(x.mH)} x ${u(x.mD)}　${cb(x.thk,'厚度2.0mm')} 實測:${u(x.thkA)}mm</div>
     <div>${cb(x.steel,'鋼板製箱，外加烤漆塗裝')}</div>
@@ -3734,11 +3731,11 @@ function hbSheet(r){
 }
 function hbPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
-  const item='綜合消防栓箱(埋入式)查驗',where=`${hbLoc(f)}${x&&posOf(x)?' Line '+posOf(x):''}`;
+  const item='綜合消防栓箱(埋入式)查驗',where=hbLoc(f);
   let desc=[];
   if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
   else if(x){
-    desc.push(`${x.space?x.space+' ':''}綜合消防栓箱(編號${i+1})`);
+    desc.push(`綜合消防栓箱(編號${i+1})`);
     if(x.brand)desc.push(`廠牌:${x.brand}`);
     if(x.size||x.mW)desc.push(`箱體尺寸 設計:${x.size||''} 實測:${[x.mW,x.mH,x.mD].filter(Boolean).join(' x ')}`);
     if(x.thk||x.thkA)desc.push(`厚度2.0mm 實測:${x.thkA||''}mm`);

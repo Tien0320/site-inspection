@@ -1085,7 +1085,7 @@ async function newRec(ck,tk,md,variant){
   if(variant==='dfit'){r.kind='dfit';r.items=[];r.form=newDfForm()}
   if(variant==='wpipe'){r.kind='wpipe';r.items=[];r.form=newWpForm()}
   if(variant==='wbox'){r.kind='slab';r.items=[];r.form=newSlabForm(ck);r.form.zone='wall';r.form.part='';r.form.items[0].face='牆'}
-  if(tk==='hrv'){r.kind='hrv';r.items=[];r.form=newHrvForm();r.location='';r.stage='材料進場'}
+  if(tk==='hrv'){r.kind='hrv';r.items=[];r.form=newHrvForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(tk==='hydrant'){r.kind='hbox';r.items=[];r.form=newHbForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(md==='work'&&tk==='pump'){r.kind='pump';r.items=[];r.form=newPumpForm();r.location=pumpLoc(r.form);r.stage='施工完成'}
   if(md==='work'&&tk==='gen'){r.kind='gen';r.form=newGenForm();r.location=r.form.info.place;r.stage='廠驗'}
@@ -3732,7 +3732,7 @@ const HRV_STD={'THX-301':{mtype:'KJ0943SA',e:{type:'後傾式250C',flow:'1000 L/
   s:{type:'後傾式280C',flow:'1500 L/S',hp:'3ψ380V60HZ3.7KW4P',esp:'500Pa',ra:'1200mm*610mm',sa:'450mm*450mm',filter:'1"*595mm*595mm*2片',drain:'32A*2'}}};
 const newHrvItem=()=>({id:uid(),no:'',mtype:'',brand:'淩鎰',std:{e:{},s:{}},act:{e:{},s:{}}});
 const newHrvForm=()=>({floor:'',place:'',items:[newHrvItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
-const hrvLoc=f=>[f.floor,f.place].filter(Boolean).join(' ');
+const hrvLoc=f=>f.place||MAT_LOC;
 function hrvItemHTML(i,x){
   const b=`items.${i}`;x.std=x.std||{e:{},s:{}};x.act=x.act||{e:{},s:{}};
   const tbl=(g,rows,title)=>`<div class="fld wide"><span>${title}</span><div class="hrvt">${rows.map(([k,l])=>`<div class="hrvr"><b>${l}</b><label>標準值${inp(`${b}.std.${g}.${k}`,x.std[g][k],'')}</label><label>實際值${inp(`${b}.act.${g}.${k}`,x.act[g][k],'')}</label></div>`).join('')}</div></div>`;
@@ -3759,9 +3759,8 @@ function viewHrv(r){
   <section><p class="label">基本資料</p>
     <div class="panel fields">
       <label class="field"><span>查驗日期</span><input type="date" id="f_date" value="${esc(r.date)}"></label>
-      <label class="field"><span>樓層</span><select data-path="floor"><option value="">請選擇樓層</option>${floorsOf(r.projectId).map(x=>`<option ${x===f.floor?'selected':''}>${x}</option>`).join('')}${f.floor&&!floorsOf(r.projectId).includes(f.floor)?`<option selected>${esc(f.floor)}</option>`:''}</select></label>
-      <label class="field" style="grid-column:1/-1"><span>查驗位置</span><input type="text" data-path="place" value="${esc(f.place)}" placeholder="例：教研棟 空調機房"></label>
-      <div class="field" style="grid-column:1/-1"><span>抽查位置（自動組合）</span><div class="locv" id="locView">${esc(hrvLoc(f))||'—'}</div></div>
+      <label class="field"><span>存放位置</span><input type="text" data-path="place" value="${esc(f.place||'')}" list="hrvLocList" placeholder="${MAT_LOC}"><datalist id="hrvLocList"><option>${MAT_LOC}</option></datalist></label>
+      <div class="field" style="display:none"><div class="locv" id="locView">${esc(hrvLoc(f))}</div></div>
     </div></section>
   <section><p class="label">全熱交換器　共 <span class="num" id="hrvCount">${f.items.length}</span> 台</p>
     <div id="hrvits" class="spaces"></div>
@@ -3784,7 +3783,7 @@ function viewHrv(r){
   const v=$('#view');
   $('#f_date').oninput=e=>{r.date=e.target.value;dirty()};
   v.oninput=e=>{const el=e.target;if(!el.dataset.path||el.type==='file')return;setP(f,el.dataset.path,el.value);const path=el.dataset.path;
-    if(path==='floor'||path==='place'){r.location=hrvLoc(f);$('#locView').textContent=r.location||'—';if(path==='floor')setTimeout(refreshPhotos,0)}
+    if(path==='floor'||path==='place'){r.location=hrvLoc(f);$('#locView').textContent=r.location}
     const m=path.match(/^items\.(\d+)\.no$/);if(m){const x=f.items[+m[1]],S=HRV_STD[el.value.trim()];if(S){x.mtype=S.mtype;x.std={e:{...S.e},s:{...S.s}};const y=scrollY;renderHrv();scrollTo(0,y);toast(`已帶入 ${el.value.trim()} 標準值`)}}
     dirty()};
   v.onclick=e=>{

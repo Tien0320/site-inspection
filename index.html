@@ -1500,6 +1500,10 @@ function drainPhotoText(r,p){
 function genPhotoText(r,p){
   if(r.type==='duct'&&modeOf(r)==='mat'){const d=ductPhotoText(r,p);if(d)return d}
   if(r.kind==='drain')return drainPhotoText(r,p);
+  if(isFrWire(r)&&!p.cap){const st=frStd(r.mat.spec,r.mat.name),m=r.wm||{},j=frJudge(r);
+    const desc=[`廠牌:${r.mat.brand||''}`,`規格:${r.mat.name} ${r.mat.spec||''}`];
+    if(st)FR_ROWS.forEach(([k,nm],i)=>{if(st[i]!=null)desc.push(`${nm}:標準${fx1(st[i])}mm 允許${frRange(st,i)}mm 實測:${m[k]?m[k]+'mm':''}${j[k]===false?' ×':''}`)});
+    return {item:`${typeName(r)}材料進場查驗`,where:(r.location&&r.location!=='其他'?r.location:MAT_LOC),desc}}
   const l=r.loc||{};
   const item=modeOf(r)==='mat'?`${typeName(r)}材料進場查驗`:r.kind==='wtest'?'給排水管壓力試驗':r.kind==='drain'?'污廢水管吊管施工查驗':`${cat(r.cat).name}設備配管施工查驗`;
   const where=r.kind==='drain'?drainLoc(r.form):r.loc?[l.floor,l.room,l.part,l.space].filter(Boolean).join(' ')+(l.note?' Line '+l.note:''):photoWhere(r);

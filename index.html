@@ -494,7 +494,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-02';
+const APP_VERSION='2026.12.02-03';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -2469,6 +2469,7 @@ function renderTestRows(){
       if(k==='fx'){renderTestRows();if(g.fx==='其他'){const o=box.querySelector(`[data-tg="fxOther"][data-tn="${n}"][data-si="${si}"]`);if(o)o.focus()}}
       dirty();return}
     const k=el.dataset.tk;if(!k)return;const n=+el.dataset.tn,row=f.rows[n];
+    if(k==='lv0'&&(!row.lv1||row.lv1===row.lv0)){row.lv1=el.value;const l1=box.querySelector(`[data-tk="lv1"][data-tn="${n}"]`);if(l1)l1.value=el.value}
     row[k]=el.value;
     if(k==='res'||k==='std'){renderTestRows();dirty();return}
     updTestRow(n,el)};

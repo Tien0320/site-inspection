@@ -494,7 +494,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.01-93';
+const APP_VERSION='2026.12.02-01';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -1453,7 +1453,7 @@ function genPhotoText(r,p){
   if(r.kind==='drain')return drainPhotoText(r,p);
   const l=r.loc||{};
   const item=modeOf(r)==='mat'?`${typeName(r)}材料進場查驗`:r.kind==='wtest'?'給排水管壓力試驗':r.kind==='drain'?'污廢水管吊管施工查驗':`${cat(r.cat).name}設備配管施工查驗`;
-  const where=r.kind==='drain'?drainLoc(r.form):r.loc?[l.floor,l.part,l.space].filter(Boolean).join(' ')+(l.note?' Line '+l.note:''):photoWhere(r);
+  const where=r.kind==='drain'?drainLoc(r.form):r.loc?[l.floor,l.room,l.part,l.space].filter(Boolean).join(' ')+(l.note?' Line '+l.note:''):photoWhere(r);
   const desc=p.cap?p.cap.split(/\s*\/\s*|\n/):[photoTarget(r,p)].filter(Boolean);
   return {item,where,desc};
 }
@@ -1494,7 +1494,7 @@ function testPhotoText(r,p){
   const f=r.form,l=r.loc||{},row=(f.rows||[]).find(x=>x.id===p.ref),pn=(proj(r.projectId)||{}).name||'';
   const item=`${pn.replace(/興建工程$/,'')}施工配管查驗`;
   let ar=[];if(row){testRowFix(row);ar=uniq(row.gs.map(g=>[g.space,(g.area||'').replace(/\s*\/\s*/,' Line ')].filter(Boolean).join(' ')))}
-  const fm=(l.floor||'').match(/^(.*?)(\(.+\))$/),where=fm?[fm[1],(l.part||'')+fm[2],ar.join('、')].filter(Boolean).join(' '):[l.floor,l.part,ar.join('、')].filter(Boolean).join(' ');
+  const fm=(l.floor||'').match(/^(.*?)(\(.+\))$/),where=fm?[fm[1],locPartTxt(l)+fm[2],ar.join('、')].filter(Boolean).join(' '):[l.floor,locPartTxt(l),ar.join('、')].filter(Boolean).join(' ');
   const k=row?rowStd(f,row):stdsOf(f)[0],note=STD_NOTE[k]||'';
   if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/),note};
   if(!row)return {item,where,desc:[],note};
@@ -2272,7 +2272,10 @@ const TEST_CONTENTS=[
   {key:'dry',  name:'乾式管系-空氣壓試驗',medium:'空氣',std:'密閉乾式管系應併行空氣壓試驗，試驗時，應使空氣壓力達到每平方公分二點八公斤或 0.28 MPa 之標準，其壓力持續二十四小時，漏氣減壓量應在每平方公分零點一公斤以下或 0.01MPa 以下為合格。',short:'密閉乾式管系'}
 ];
 const LOC_PARTS=['柱','牆','樓板'];
-const locParts=r=>r.type==='box'&&!r.kind?['柱','牆']:LOC_PARTS;
+const TEST_ROOMS=['一房一廳','四人房','二人房','三人房','陽台'];
+const testDorm=r=>r.kind==='wtest'&&isDorm(r.projectId);
+const locPartTxt=l=>[l.room,l.part].filter(Boolean).join(' ');
+const locParts=r=>testDorm(r)?DORM_PARTS:r.type==='box'&&!r.kind?['柱','牆']:LOC_PARTS;
 const STD_BRIEF={press:'壓力管：≧10 kg/cm² 持壓≧1hr',drain:'排水管：3.3M 滿水或≧0.33 kg/cm² 持水≧1hr',fire:'消防管：全閉揚程 1.5 倍以上 持壓≧2hr',dry:'乾式管系：空氣壓≧2.8 kg/cm² 持壓 24hr'};
 function stdSelHTML(f){const ks=stdsOf(f);
   return ks.map((k,i)=>`<div class="tgrp-h" style="margin-bottom:6px"><select data-std="${i}">${TEST_CONTENTS.map(c=>`<option value="${c.key}" ${c.key===k?'selected':''} ${c.key!==k&&ks.includes(c.key)?'disabled':''}>${STD_BRIEF[c.key]}</option>`).join('')}</select>${ks.length>1?`<button type="button" class="btn small danger" data-stddel="${i}" aria-label="刪除">✕</button>`:''}</div>`).join('')
@@ -2316,10 +2319,11 @@ function testJudge(f,row){
   const auto=chk.length?(chk.every(Boolean)?'ok':'ng'):'';
   return {dur,auto,res:row.res||auto,msg};
 }
-function testLoc(r){const l=r.loc||{};return [l.floor,l.part,l.space,l.note].filter(Boolean).join(' ')}
-function testSub(r){const k=stdsOf(r.form);return r.form.sub||`${(r.loc&&r.loc.floor)||''}${(r.loc&&r.loc.part)||''}${k.includes('press')&&k.includes('drain')?'給排水':k[0]==='drain'?'排水':k[0]==='fire'?'消防':'給水'}配管施工查驗`}
+function testLoc(r){const l=r.loc||{};return [l.floor,l.room,l.part,l.space,l.note].filter(Boolean).join(' ')}
+function testSub(r){const k=stdsOf(r.form);return r.form.sub||`${(r.loc&&r.loc.floor)||''}${(r.loc&&locPartTxt(r.loc))||''}${k.includes('press')&&k.includes('drain')?'給排水':k[0]==='drain'?'排水':k[0]==='fire'?'消防':'給水'}配管施工查驗`}
 function locFields(r,noSpace){const l=r.loc=r.loc||{floor:'',part:'',note:r.location||''};
   return `<label class="field"><span>樓層</span><select id="l_floor"><option value="">請選擇樓層</option>${floorsOf(r.projectId).map(x=>`<option ${x===l.floor?'selected':''}>${x}</option>`).join('')}${l.floor&&!floorsOf(r.projectId).includes(l.floor)?`<option selected>${esc(l.floor)}</option>`:''}</select></label>
+    ${testDorm(r)?`<label class="field"><span>房型</span><select id="l_room"><option value="">請選擇房型</option>${TEST_ROOMS.map(x=>`<option ${x===l.room?'selected':''}>${x}</option>`).join('')}${l.room&&!TEST_ROOMS.includes(l.room)?`<option selected>${esc(l.room)}</option>`:''}</select></label>`:''}
     <label class="field"><span>部位</span><select id="l_part"><option value="">請選擇部位</option>${locParts(r).map(x=>`<option ${x===l.part?'selected':''}>${x}</option>`).join('')}${l.part&&!locParts(r).includes(l.part)?`<option selected>${esc(l.part)}</option>`:''}</select></label>
     ${noSpace?'':`${spaceLocField(r)}
     <label class="field" style="grid-column:1/-1"><span>區域／軸線</span><input type="text" id="l_note" value="${esc(l.note)}" placeholder="例：C~D／2~3 軸"></label>`}
@@ -2336,7 +2340,7 @@ function bindLoc(r,after){
       if(q&&q[2]){r.loc.note=`${q[2]}~${q[3]} / ${q[4]}~${q[5]}`;const n=$('#l_note');if(n)n.value=r.loc.note;toast(`${q[0]}：${r.loc.note}`)}
       r.location=testLoc(r);const v=$('#locView');if(v)v.textContent=r.location||'—';if(after)after();dirty()}
   };
-  ['floor','part','note'].forEach(k=>{const el=$('#l_'+k);if(el)el.addEventListener('input',e=>{r.loc[k]=e.target.value;r.location=testLoc(r);
+  ['floor','room','part','note'].forEach(k=>{const el=$('#l_'+k);if(el)el.addEventListener('input',e=>{r.loc[k]=e.target.value;r.location=testLoc(r);
     const v=$('#locView');if(v)v.textContent=r.location||'—';if(after)after();dirty()})});
 }
 function viewTest(r){

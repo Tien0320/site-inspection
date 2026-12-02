@@ -521,7 +521,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-10';
+const APP_VERSION='2026.12.02-11';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -1177,8 +1177,8 @@ function viewRec(id){
     <div id="pipeRows" class="prows"></div>
     <button class="btn primary" id="addPipe" type="button" style="width:100%;margin-top:10px">＋ 新增一種管徑</button>
     <p class="muted" style="margin:6px 0 0">選好管徑會自動帶入 CNS 標準外徑、厚度與公差（可修改）；廠牌與外觀打印依管徑各自記住。實測值超出公差會標紅並提醒。</p></section>`:''}
-  ${isFrWire(r)?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">耐燃電線量測　標準值／實測值</p></div><div id="frRows"></div>
-    <p class="muted" style="margin:6px 0 0">依規格自動帶入型錄標準值（約值）；實測值超出允許範圍會標紅並提醒。</p></section>`:''}
+  ${isFrWire(r)?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">${esc(r.mat.name)}量測　標準值／實測值</p></div><div id="frRows"></div>
+    <p class="muted" style="margin:6px 0 0">依規格自動帶入標準值；實測值超出允許範圍會標紅並提醒。</p></section>`:''}
   ${modeOf(r)==='mat'&&r.type==='duct'?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">風管量測</p></div><div id="ductRows" class="prows"></div>
     <button class="btn primary" id="addDuct" type="button" style="width:100%;margin-top:10px">＋ 新增一節風管</button>
     <p class="muted" style="margin:6px 0 0">選號數自動帶入厚度範圍（可修改，依號數記住）；實測厚度超出範圍會標紅。</p></section>`:''}
@@ -1981,29 +1981,32 @@ const FR_WIRE={
      '14':[4.4,1.0,1.5,18.5],'22':[5.5,1.2,1.6,21.5],'30':[6.5,1.2,1.6,23.5],'38':[7.3,1.2,1.7,25.0],'50':[8.5,1.5,1.8,28.0],
      '60':[9.3,1.5,1.9,31.0],'80':[10.8,1.5,2.0,34.0],'100':[12.0,2.0,2.2,39.0],'125':[13.5,2.0,2.4,43.0],'150':[14.7,2.0,2.4,45.0],
      '200':[17.0,2.5,2.7,53.0],'250':[19.0,2.5,2.8,57.0],'325':[21.7,2.5,3.1,63.0],'400':[24.1,2.5,3.5,70.0],'500':[26.9,3.0,3.8,78.0]}};
+/* PVC 電線（600V PVC 電纜標準值）：[導體外徑, 絕緣厚度, —, 完成外徑]；3.5mm² 依 CNS 679 */
+const fx1=v=>Number.isInteger(v)?v.toFixed(1):String(v);
+const PVC_WIRE={'2.0mm':[2.0,0.8,null,3.6],'3.5mm²':[2.4,0.8,null,4.0],'5.5mm²':[3.0,1.0,null,5.0],'8mm²':[3.6,1.2,null,6.0]};
 const FR_SPEC_KEY={'1.25mm²×2C×1200M':[2,'1.25'],'1.6mm²×1C×2000M':[1,'1/1.6']};
-function frStd(spec){const k=FR_SPEC_KEY[spec];if(k)return FR_WIRE[k[0]][k[1]];
+function frStd(spec,nm){if(nm==='PVC電線')return PVC_WIRE[spec]||null;const k=FR_SPEC_KEY[spec];if(k)return FR_WIRE[k[0]][k[1]];
   const m=/^([\d.]+)mm²?×(\d)C/.exec(spec||'');return m&&FR_WIRE[m[2]]&&FR_WIRE[m[2]][m[1]]||null}
 /* 判定：導體外徑 ±5%、完成外徑 ±10%（型錄為約值）；絕緣最薄 ≥ 標稱×0.9−0.1、被覆最薄 ≥ 標稱×0.85−0.1 */
 const FR_ROWS=[['cond','導體外徑',v=>[r2(v*0.95),r2(v*1.05)],'±5%'],['ins','絕緣厚度',v=>[r2(v*0.9-0.1),null],'≥ 標稱×0.9−0.1'],
   ['sh','被覆厚度',v=>[r2(v*0.85-0.1),null],'≥ 標稱×0.85−0.1'],['od','完成外徑',v=>[r2(v*0.9),r2(v*1.1)],'±10%']];
-const isFrWire=r=>modeOf(r)==='mat'&&r.type==='wire'&&r.mat&&r.mat.name==='耐燃電線';
-function frJudge(r){const st=frStd(r.mat.spec),m=r.wm||{},out={};let all=null;
-  FR_ROWS.forEach(([k,,rng],i)=>{const v=num(m[k]);if(!st||v==null){out[k]=null;return}const [lo,hi]=rng(st[i]);out[k]=v>=lo-1e-9&&(hi==null||v<=hi+1e-9);all=all===false?false:out[k]&&(all!==false)});
+const isFrWire=r=>modeOf(r)==='mat'&&r.type==='wire'&&r.mat&&WIRE_KINDS[r.mat.name];
+function frJudge(r){const st=frStd(r.mat.spec,r.mat.name),m=r.wm||{},out={};let all=null;
+  FR_ROWS.forEach(([k,,rng],i)=>{const v=num(m[k]);if(!st||v==null||st[i]==null){out[k]=null;return}const [lo,hi]=rng(st[i]);out[k]=v>=lo-1e-9&&(hi==null||v<=hi+1e-9);all=all===false?false:out[k]&&(all!==false)});
   out.all=all;return out}
 function frRange(st,i){const [lo,hi]=FR_ROWS[i][2](st[i]);return hi==null?`≥ ${lo}`:`${lo} ～ ${hi}`}
-function renderFrWire(){const r=cur,box=$('#frRows');if(!box)return;r.wm=r.wm||{};const st=frStd(r.mat.spec),j=frJudge(r);
-  box.innerHTML=!st?'<div class="empty">請先在上方選擇規格，會自動帶入型錄標準值。</div>':`<div class="frw">${FR_ROWS.map(([k,nm,,rule],i)=>`<div class="frw-r ${j[k]===false?'ng':''}">
-    <b>${nm}</b><span class="muted small">標準 約 ${st[i]} mm　允許 ${frRange(st,i)}（${rule}）</span>
+function renderFrWire(){const r=cur,box=$('#frRows');if(!box)return;r.wm=r.wm||{};const st=frStd(r.mat.spec,r.mat.name),j=frJudge(r);
+  box.innerHTML=!st?'<div class="empty">請先在上方選擇規格，會自動帶入型錄標準值。</div>':`<div class="frw">${FR_ROWS.map(([k,nm,,rule],i)=>st[i]==null?'':`<div class="frw-r ${j[k]===false?'ng':''}">
+    <b>${nm}</b><span class="muted small">標準 ${fx1(st[i])} mm　允許 ${frRange(st,i)}（${rule}）</span>
     <label class="frw-in"><input type="text" inputmode="decimal" data-wm="${k}" class="${j[k]===false?'bad':''}" value="${esc(r.wm[k]||'')}" placeholder="實測 mm"><span data-wmj="${k}">${mark(j[k])}</span></label></div>`).join('')}</div>`;
   box.oninput=e=>{const el=e.target;if(!el.dataset.wm)return;r.wm[el.dataset.wm]=el.value;const j=frJudge(r);
     FR_ROWS.forEach(([k])=>{const q=box.querySelector(`[data-wmj="${k}"]`);if(q)q.innerHTML=mark(j[k]);const ip=box.querySelector(`[data-wm="${k}"]`);if(ip){ip.classList.toggle('bad',j[k]===false);ip.closest('.frw-r').classList.toggle('ng',j[k]===false)}});dirty()};
   box.onchange=e=>{const k=e.target.dataset.wm;if(k&&frJudge(r)[k]===false)toast(`⚠ ${FR_ROWS.find(x=>x[0]===k)[1]} 超出允許範圍，請確認`)};
 }
-function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec);if(!st)return '';const j=frJudge(r),m=r.wm||{};
-  return `<table class="sec"><tr><th>量測項目</th><th>型錄標準值(約) mm</th><th>允許範圍 mm</th><th>實測值 mm</th><th>結果</th></tr>
-    ${FR_ROWS.map(([k,nm],i)=>`<tr><td>${nm}</td><td class="c">${st[i]}</td><td class="c small">${frRange(st,i)}</td><td class="c">${esc(m[k]||'')}</td><td class="res-sym">${j[k]==null?'':j[k]?'○':'×'}</td></tr>`).join('')}</table>`}
-const WIRE_KINDS={'PVC電線':['2.0mm','3.5mm²','5.5mm²'],'耐燃電線':['1.25mm²×2C×1200M','1.6mm²×1C×2000M']};
+function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec,r.mat.name);if(!st)return '';const j=frJudge(r),m=r.wm||{};
+  return `<table class="sec"><tr><th>量測項目</th><th>標準值 mm</th><th>允許範圍 mm</th><th>實測值 mm</th><th>結果</th></tr>
+    ${FR_ROWS.map(([k,nm],i)=>st[i]==null?'':`<tr><td>${nm}</td><td class="c">${fx1(st[i])}</td><td class="c small">${frRange(st,i)}</td><td class="c">${esc(m[k]||'')}</td><td class="res-sym">${j[k]==null?'':j[k]?'○':'×'}</td></tr>`).join('')}</table>`}
+const WIRE_KINDS={'PVC電線':['2.0mm','3.5mm²','5.5mm²','8mm²'],'耐燃電線':['1.25mm²×2C×1200M','1.6mm²×1C×2000M']};
 const WIRE_SPECS=WIRE_KINDS['PVC電線'];
 function wireMatFields(r){
   r.mat=r.mat||{};if(r.mat.name==='消防-'+'耐燃電線')r.mat.name='耐燃電線';if(!WIRE_KINDS[r.mat.name])r.mat.name=r.matSys==='fire'?'耐燃電線':'PVC電線';r.mat.brand='華新麗華';

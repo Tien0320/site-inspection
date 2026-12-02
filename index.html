@@ -502,7 +502,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-05';
+const APP_VERSION='2026.12.02-06';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -566,6 +566,9 @@ const MAT_TYPES = [
 ];
 const MAT_SYS=['elec','fire','hvac','low','plumb'];
 const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
+const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
+function matSysField(r){const L=matSysList(r);if(L.length<2)return '';if(r.matSys&&!L.includes(r.matSys))r.matSys='';
+  return `<label class="field"><span>系統</span><select id="m_sys"><option value="" ${r.matSys?'':'selected'}>請選擇系統</option>${L.map(k=>`<option value="${k}" ${k===r.matSys?'selected':''}>${cat(k).name}</option>`).join('')}</select></label>`}
 const MAT_ICON = {
   pvc:null,gi:null,
   pipe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a4 4 0 014 4v8M3 15h9a2 2 0 012 2v4"/></svg>',
@@ -935,7 +938,7 @@ function viewHome(){
     html+=`<section><p class="label">查驗類別</p><div class="mseg big" role="tablist" aria-label="查驗類別">${MODES.map(m=>{const n=recUnits(recs.filter(r=>modeOf(r)===m.key));
       return `<button role="tab" aria-selected="${m.key===md}" class="${m.key===md?'on':''}" data-m="${m.key}"><span class="ipair">${MODE_ICON[m.key]||''}<span class="itxt"><b>${m.name}</b><span class="num">${n} 筆</span></span></span></button>`}).join('')}</div></section>`;
     if(md==='mat'){const mts=MAT_TYPES.filter(t=>!t.proj||t.proj===curProj),msys=MAT_SYS.includes(LS.get('matSys'))?LS.get('matSys'):'elec';
-      html+=`<section><p class="label">材料查驗・系統</p><div class="msys">${MAT_SYS.map(k=>{const c=cat(k),ts=mts.filter(t=>matInSys(t,k)),rs=recs.filter(r=>modeOf(r)==='mat'&&ts.some(t=>t.key===r.type)&&(r.matSys?r.matSys===k:true)),ng=rs.filter(r=>status(r).k==='ng').length;
+      html+=`<section><p class="label">材料查驗・系統</p><div class="msys">${MAT_SYS.map(k=>{const c=cat(k),ts=mts.filter(t=>matInSys(t,k)),rs=recs.filter(r=>modeOf(r)==='mat'&&ts.some(t=>t.key===r.type)&&(r.matSys&&matSysList(r).includes(r.matSys)?r.matSys===k:true)),ng=rs.filter(r=>status(r).k==='ng').length;
         return `<button type="button" class="msysb ${k===msys?'on':''}" style="--c:var(--c-${k})" data-msys="${k}"><span class="ic">${ICON[k]}</span><span class="tx"><b>${c.name}</b><span class="num">${ts.length} 項${rs.length?` · ${rs.length} 筆`:''}${ng?` · 待改善 ${ng}`:''}</span></span></button>`}).join('')}</div></section>`;
       html+=[0].map(()=>`<section><p class="label">${cat(msys).name}・材料種類</p><div class="tiles">${mts.filter(t=>matInSys(t,msys)).map(t=>{
       const rs=recs.filter(r=>modeOf(r)==='mat'&&r.type===t.key),ng=rs.filter(r=>status(r).k==='ng').length;
@@ -1137,7 +1140,7 @@ function viewRec(id){
   <section><p class="label">基本資料</p>
     <div class="panel fields">
       <label class="field"><span>查驗日期</span><input type="date" id="f_date" value="${esc(r.date)}"></label>
-      ${modeOf(r)==='mat'?`
+      ${modeOf(r)==='mat'?`${matSysField(r)}
       ${PIPE_MAT[r.type]?pipeMatFields(r):r.type==='wire'?wireMatFields(r):`${r.type==='duct'?ductNameField(r):`<label class="field"><span>材料名稱</span><input type="text" id="m_name" value="${esc(r.mat?.name)}" placeholder="例：PVC 排水管"></label>`}
       <label class="field"><span>廠牌／型號</span><input type="text" id="m_brand" value="${esc(r.mat?.brand)}" placeholder="${r.type==='duct'?'例：創映':'例：南亞'}"></label>
       <label class="field"><span>規格</span><input type="text" id="m_spec" value="${esc(r.mat?.spec)}" placeholder="${r.type==='duct'?'例：600×400mm t0.8mm':'例：4&quot; CNS1298'}"></label>`}
@@ -1183,6 +1186,9 @@ function viewRec(id){
   bind('#f_date','date');if($('#f_stage'))bind('#f_stage','stage');
   if(modeOf(r)!=='mat')bindLoc(r);
   r.mat=r.mat||{};['name','brand','spec','qty','ref','use'].forEach(k=>{const el=$('#m_'+k);if(el)el.addEventListener('input',e=>{r.mat[k]=e.target.value;dirty()})});bind('#f_loc','location');bind('#f_insp','inspector');
+  if($('#m_sys'))$('#m_sys').addEventListener('change',e=>{r.matSys=e.target.value;
+    if(r.type==='wire'){const nm=r.matSys==='fire'?'消防-耐燃電線':'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;if(!WIRE_KINDS[nm].includes(r.mat.spec))r.mat.spec=''}}
+    dirty();const y=scrollY;render();scrollTo(0,y)});
   if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;if(!WIRE_KINDS[r.mat.name].includes(r.mat.spec))r.mat.spec='';dirty();const y=scrollY;render();scrollTo(0,y)});
   if(r.type==='duct'&&$('#m_name'))$('#m_name').addEventListener('change',e=>{setDuctKind(r,e.target.value);const y=scrollY;render();scrollTo(0,y)});
   bind('#f_defect','defect');bind('#f_fix','fix');bind('#f_rdate','recheckDate');bind('#f_recheck','recheck');bind('#f_remark','remark');

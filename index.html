@@ -516,7 +516,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-08';
+const APP_VERSION='2026.12.02-09';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -1206,7 +1206,7 @@ function viewRec(id){
     bt.onclick=()=>{if(ls.hidden){ls.hidden=false;bt.setAttribute('aria-expanded','true');document.addEventListener('click',out,true)}else close()};
     w.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
   if($('#m_sys'))$('#m_sys').querySelector('.isel-l').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;r.matSys=b.dataset.v;
-    if(r.type==='wire'){const nm=r.matSys==='fire'?'消防-耐燃電線':'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;if(!WIRE_KINDS[nm].includes(r.mat.spec))r.mat.spec=''}}
+    if(r.type==='wire'){const nm=r.matSys==='fire'?'耐燃電線':'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;if(!WIRE_KINDS[nm].includes(r.mat.spec))r.mat.spec=''}}
     dirty();const y=scrollY;render();scrollTo(0,y)});
   if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;if(!WIRE_KINDS[r.mat.name].includes(r.mat.spec))r.mat.spec='';dirty();const y=scrollY;render();scrollTo(0,y)});
   if(r.type==='duct'&&$('#m_name'))$('#m_name').addEventListener('change',e=>{setDuctKind(r,e.target.value);const y=scrollY;render();scrollTo(0,y)});
@@ -1961,10 +1961,10 @@ function pipeMatFields(r){
       <label class="field"><span>${r.type==='gi'?'用途（消防／空調／給水）':'用途（照片查驗項目）'}</span><input type="text" id="m_use" list="useList" value="${esc(r.mat.use||'')}" placeholder="${esc(pipeUse({...r,mat:{}}))}">${r.type==='gi'?'<datalist id="useList"><option>消防</option><option>空調</option><option>給水</option></datalist>':''}</label>`;
 }
 /* 電線材料：名稱、廠牌固定，規格下拉 */
-const WIRE_KINDS={'PVC電線':['2.0mm','3.5mm²','5.5mm²'],'消防-耐燃電線':['1.25mm²×2C×1200M','1.6mm²×1C×2000M']};
+const WIRE_KINDS={'PVC電線':['2.0mm','3.5mm²','5.5mm²'],'耐燃電線':['1.25mm²×2C×1200M','1.6mm²×1C×2000M']};
 const WIRE_SPECS=WIRE_KINDS['PVC電線'];
 function wireMatFields(r){
-  r.mat=r.mat||{};if(!WIRE_KINDS[r.mat.name])r.mat.name=r.matSys==='fire'?'消防-耐燃電線':'PVC電線';r.mat.brand='華新麗華';
+  r.mat=r.mat||{};if(r.mat.name==='消防-'+'耐燃電線')r.mat.name='耐燃電線';if(!WIRE_KINDS[r.mat.name])r.mat.name=r.matSys==='fire'?'耐燃電線':'PVC電線';r.mat.brand='華新麗華';
   const sp=WIRE_KINDS[r.mat.name];
   return `<label class="field"><span>材料名稱</span><select id="m_wname">${Object.keys(WIRE_KINDS).map(v=>`<option ${v===r.mat.name?'selected':''}>${v}</option>`).join('')}</select></label>
       <label class="field"><span>廠牌</span><input type="text" id="m_brand" value="華新麗華" readonly></label>

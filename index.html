@@ -2030,7 +2030,10 @@ function wireTag(r,p){if(p.tag&&WIRE_TAGS.includes(p.tag))return p.tag;const row
 function wirePhStrip(r,x){const list=sortedPhotos(r).filter(p=>p.ref===x.id);
   return `<div class="phstrip">${list.map(p=>`<div class="pht">${p.src?`<img src="${p.src}" alt="照片 ${phNo(r,p)}">`:`<span class="w">載入中</span>`}<b>${phNo(r,p)} ${esc(wireTag(r,p))}</b><button type="button" data-phdel="${p.id}" aria-label="刪除照片">✕</button></div>`).join('')}</div>
     <div class="opts" style="margin-top:6px">${WIRE_TAGS.map(t=>`<label class="opt">＋${t}<input type="file" accept="image/*" hidden data-phref="${x.id}" data-phtag="${t}"></label>`).join('')}</div>`}
-function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit(r);const sp=WIRE_KINDS[r.mat.name]||[];
+/* 舊版型錄標準值 → 自動更新為送審附表值（只在未手改時） */
+const WIRE_OLD_STD={'1.25mm²×2C×1200M':[1.35,0.8,1.5,11],'1.6mm²×1C×2000M':[1.6,0.8,1.5,7]};
+function wireStdUpgrade(r){let ch=false;(r.wires||[]).forEach(x=>{const o=WIRE_OLD_STD[x.spec];if(!o)return;const cur_=wireStd(x);if(o.every((v,i)=>cur_[i]===v)){const st=frStd(x.spec,r.mat.name);if(st){WIRE_K.forEach((k,i)=>{x.std[k]=st[i]==null?'':String(st[i])});ch=true}}});return ch}
+function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit(r);if(wireStdUpgrade(r))dirty();const sp=WIRE_KINDS[r.mat.name]||[];
   box.innerHTML=r.wires.length?r.wires.map((x,n)=>{const j=wireJudge(x);x.std=x.std||{};x.act=x.act||{};
     const fs=k=>`<input type="text" inputmode="decimal" data-wk="std.${k}" data-wn="${n}" value="${esc(x.std[k]||'')}">`;
     const fa=(k,i)=>`<label>${FR_ROWS[i][1]} mm <span data-wj="${k}${n}">${mark(j[k])}</span><input type="text" inputmode="decimal" class="${j[k]===false?'bad':''}" data-wk="act.${k}" data-wn="${n}" value="${esc(x.act[k]||'')}" placeholder="實測"></label>`;
@@ -2060,6 +2063,7 @@ function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit
   const a=$('#addWire');if(a)a.onclick=()=>{const last=r.wires[r.wires.length-1],w=newWire();if(last)w.brand=last.brand;r.wires.push(w);renderWireRows();dirty()};
 }
 function wireSheet(r){
+  wireStdUpgrade(r);
   const v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;'}</span>`;
   const rows=r.wires.map(x=>{const st=wireStd(x),j=wireJudge(x);
     const std=[`廠牌:${v(x.brand)}`,`規格:${v(x.spec)}`,...WIRE_K.map((k,i)=>st[i]==null?'':`${FR_ROWS[i][1]}:${fx1(st[i])}mm（${wireRange(x,i)}）`).filter(Boolean),'外觀:無破損'].join('<br>');

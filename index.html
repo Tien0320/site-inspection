@@ -104,6 +104,14 @@ textarea{min-height:72px;resize:vertical}
 .msysb .tx{display:flex;flex-direction:column;gap:2px}.msysb b{font-size:16px}.msysb .num{font-size:12px}
 .msysb:hover{border-color:var(--c)}
 .msysb.on{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--ink)}.msysb.on::before{opacity:1}
+.isel{position:relative}
+.isel-b{position:relative;width:100%;display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 36px 5px 10px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.isel-b .chev{position:absolute;right:10px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--ink-2)}
+.isel .ic{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.isel .ic svg{width:18px;height:18px}
+.isel-l{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);padding:4px;max-height:300px;overflow:auto}
+.isel-l button{width:100%;display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.isel-l button:hover,.isel-l button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent)}
 .msyc{display:flex;flex-wrap:wrap;gap:6px}
 .msyc button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
 .msyc .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
@@ -508,7 +516,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-07';
+const APP_VERSION='2026.12.02-08';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -574,7 +582,9 @@ const MAT_SYS=['elec','fire','hvac','low','plumb'];
 const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
 const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
 function matSysField(r){const L=matSysList(r);if(L.length<2)return '';if(r.matSys&&!L.includes(r.matSys))r.matSys='';
-  return `<div class="field" style="grid-column:1/-1"><span>系統</span><div class="msyc" id="m_sys" role="radiogroup">${L.map(k=>`<button type="button" role="radio" aria-checked="${k===r.matSys}" class="${k===r.matSys?'on':''}" style="--c:var(--c-${k})" data-v="${k}"><span class="ic">${ICON[k]}</span>${cat(k).name}</button>`).join('')}</div></div>`}
+  const cur_=r.matSys,opt=k=>`<span class="ic" style="--c:var(--c-${k})">${ICON[k]}</span><span class="nm">${cat(k).name}</span>`;
+  return `<div class="field"><span>系統</span><div class="isel" id="m_sys"><button type="button" class="isel-b" aria-haspopup="listbox" aria-expanded="false" style="--c:${cur_?`var(--c-${cur_})`:'var(--line)'}">${cur_?opt(cur_):'<span class="nm muted">請選擇系統</span>'}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="isel-l" role="listbox" hidden>${L.map(k=>`<button type="button" role="option" aria-selected="${k===cur_}" data-v="${k}">${opt(k)}</button>`).join('')}</div></div></div>`}
 const MAT_ICON = {
   pvc:null,gi:null,
   pipe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a4 4 0 014 4v8M3 15h9a2 2 0 012 2v4"/></svg>',
@@ -1192,7 +1202,10 @@ function viewRec(id){
   bind('#f_date','date');if($('#f_stage'))bind('#f_stage','stage');
   if(modeOf(r)!=='mat')bindLoc(r);
   r.mat=r.mat||{};['name','brand','spec','qty','ref','use'].forEach(k=>{const el=$('#m_'+k);if(el)el.addEventListener('input',e=>{r.mat[k]=e.target.value;dirty()})});bind('#f_loc','location');bind('#f_insp','inspector');
-  if($('#m_sys'))$('#m_sys').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;r.matSys=b.dataset.v;
+  if($('#m_sys')){const w=$('#m_sys'),bt=w.querySelector('.isel-b'),ls=w.querySelector('.isel-l'),close=()=>{ls.hidden=true;bt.setAttribute('aria-expanded','false');document.removeEventListener('click',out,true)},out=e=>{if(!w.contains(e.target))close()};
+    bt.onclick=()=>{if(ls.hidden){ls.hidden=false;bt.setAttribute('aria-expanded','true');document.addEventListener('click',out,true)}else close()};
+    w.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+  if($('#m_sys'))$('#m_sys').querySelector('.isel-l').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;r.matSys=b.dataset.v;
     if(r.type==='wire'){const nm=r.matSys==='fire'?'消防-耐燃電線':'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;if(!WIRE_KINDS[nm].includes(r.mat.spec))r.mat.spec=''}}
     dirty();const y=scrollY;render();scrollTo(0,y)});
   if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;if(!WIRE_KINDS[r.mat.name].includes(r.mat.spec))r.mat.spec='';dirty();const y=scrollY;render();scrollTo(0,y)});

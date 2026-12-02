@@ -1177,8 +1177,9 @@ function viewRec(id){
     <div id="pipeRows" class="prows"></div>
     <button class="btn primary" id="addPipe" type="button" style="width:100%;margin-top:10px">＋ 新增一種管徑</button>
     <p class="muted" style="margin:6px 0 0">選好管徑會自動帶入 CNS 標準外徑、厚度與公差（可修改）；廠牌與外觀打印依管徑各自記住。實測值超出公差會標紅並提醒。</p></section>`:''}
-  ${isFrWire(r)?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">${esc(r.mat.name)}量測　標準值／實測值</p></div><div id="frRows"></div>
-    <p class="muted" style="margin:6px 0 0">依規格自動帶入標準值；實測值超出允許範圍會標紅並提醒。</p></section>`:''}
+  ${isFrWire(r)?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">${esc(r.mat.name)}量測　標準值／實際值</p></div><div id="wireRows" class="prows"></div>
+    <button class="btn primary" id="addWire" type="button" style="width:100%;margin-top:10px">＋ 新增一種規格</button>
+    <p class="muted" style="margin:6px 0 0">選好規格會自動帶入標準值（可修改）；實測值超出允許範圍會標紅並提醒。</p></section>`:''}
   ${modeOf(r)==='mat'&&r.type==='duct'?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">風管量測</p></div><div id="ductRows" class="prows"></div>
     <button class="btn primary" id="addDuct" type="button" style="width:100%;margin-top:10px">＋ 新增一節風管</button>
     <p class="muted" style="margin:6px 0 0">選號數自動帶入厚度範圍（可修改，依號數記住）；實測厚度超出範圍會標紅。</p></section>`:''}
@@ -1203,7 +1204,7 @@ function viewRec(id){
     <p class="muted" style="margin:6px 0 0">列印時所有照片依上傳順序貼在「施工照片黏貼表」，說明自動帶入樓層、位置與項目。</p></section>
 
 `;
-  renderItems(); renderPhotos(); if(r.type==='duct'&&modeOf(r)==='mat')renderDuctRows(); if(isPipeMat(r)){if(r.fitting)renderFitRows();else renderPipeRows()} if(isFrWire(r))renderFrWire();
+  renderItems(); renderPhotos(); if(r.type==='duct'&&modeOf(r)==='mat')renderDuctRows(); if(isPipeMat(r)){if(r.fitting)renderFitRows();else renderPipeRows()} if(isFrWire(r))renderWireRows();
   const bind=(sel,key)=>{if($(sel))$(sel).addEventListener('input',e=>{r[key]=e.target.value;dirty()})};
   if($('#f_locSel'))$('#f_locSel').addEventListener('change',e=>{r.location=e.target.value==='其他'?'其他':MAT_LOC;dirty();const y=scrollY;render();scrollTo(0,y);if($('#f_loc'))$('#f_loc').focus()});
   bind('#f_date','date');if($('#f_stage'))bind('#f_stage','stage');
@@ -1213,10 +1214,9 @@ function viewRec(id){
     bt.onclick=()=>{if(ls.hidden){ls.hidden=false;bt.setAttribute('aria-expanded','true');document.addEventListener('click',out,true)}else close()};
     w.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
   if($('#m_sys'))$('#m_sys').querySelector('.isel-l').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;r.matSys=b.dataset.v;
-    if(r.type==='wire'){const nm=r.matSys==='fire'?(/耐燃/.test(r.mat.name||'')?r.mat.name:'耐燃電線'):'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;if(!WIRE_KINDS[nm].includes(r.mat.spec))r.mat.spec=''}}
+    if(r.type==='wire'){const nm=r.matSys==='fire'?(/耐燃/.test(r.mat.name||'')?r.mat.name:'耐燃電線'):'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;(r.wires||[]).forEach(x=>{if(!WIRE_KINDS[nm].includes(x.spec)){x.spec='';x.std={}}})}}
     dirty();const y=scrollY;render();scrollTo(0,y)});
-  if($('#m_spec')&&r.type==='wire')$('#m_spec').addEventListener('change',()=>{if(isFrWire(r))renderFrWire()});
-  if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;if(!WIRE_KINDS[r.mat.name].includes(r.mat.spec))r.mat.spec='';dirty();const y=scrollY;render();scrollTo(0,y)});
+  if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;(r.wires||[]).forEach(x=>{if(!WIRE_KINDS[r.mat.name].includes(x.spec)){x.spec='';x.std={}}});dirty();const y=scrollY;render();scrollTo(0,y)});
   if(r.type==='duct'&&$('#m_name'))$('#m_name').addEventListener('change',e=>{setDuctKind(r,e.target.value);const y=scrollY;render();scrollTo(0,y)});
   bind('#f_defect','defect');bind('#f_fix','fix');bind('#f_rdate','recheckDate');bind('#f_recheck','recheck');bind('#f_remark','remark');
   $('#allOk').onclick=()=>{r.items.forEach(i=>{if(!i.result)i.result='ok'});renderItems();dirty()};
@@ -1261,7 +1261,8 @@ function renderPhotos(){
 }
 /* ---- 照片：依附項目、依上傳順序 ---- */
 const bySeq=r=>[...(r.photos||[])].sort((a,b)=>(a.seq||0)-(b.seq||0));
-const sortedPhotos=r=>{const l=bySeq(r);if(!(typeof isPipeMat==='function'&&isPipeMat(r)))return l;
+const sortedPhotos=r=>{const l=bySeq(r);if(typeof isFrWire==='function'&&isFrWire(r)&&r.wires){const ri=p=>{const i=r.wires.findIndex(x=>x.id===p.ref);return i<0?999:i},ti=p=>{const t=wireTag(r,p);return t?WIRE_TAGS.indexOf(t):9};return l.map((p,i)=>[p,ri(p),ti(p),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]||a[3]-b[3]).map(a=>a[0])}
+  if(!(typeof isPipeMat==='function'&&isPipeMat(r)))return l;
   const ri=p=>{const i=(r.pipes||[]).findIndex(x=>x.id===p.ref);return i<0?999:i},ti=p=>{const t=phTag(r,p);return t?PIPE_TAGS.indexOf(t):9};
   return l.map((p,i)=>[p,ri(p),ti(p),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]||a[3]-b[3]).map(a=>a[0])};
 const phNo=(r,p)=>sortedPhotos(r).indexOf(p)+1;
@@ -1272,7 +1273,7 @@ function phStrip(ref){
 }
 function refreshPhotos(){
   if(!cur)return;
-  if(cur.kind==='hrv'){if($('#hrvits'))renderHrv()}else if(cur.kind==='hbox'){if($('#hbits'))renderHb()}else if(cur.kind==='pump'){if($('#pumpits'))renderPump()}else if(cur.kind==='wpipe'){if($('#wpits'))renderWp()}else if(cur.kind==='dfit'){if($('#dfits'))renderDf()}else if(cur.kind==='slab'){if($('#slabs'))renderSlab()}else if(cur.kind==='sleeve'){if($('#sleeves'))renderSleeves()}else if(cur.kind==='wtest'){if($('#testRows'))renderTestRows()}else if(cur.kind==='drain'){if($('#spaces'))renderSpaces()}else{if($('#items'))renderItems();if($('#pipeRows'))renderPipeRows();if($('#fitRows'))renderFitRows();if($('#ductRows'))renderDuctRows()}
+  if(cur.kind==='hrv'){if($('#hrvits'))renderHrv()}else if(cur.kind==='hbox'){if($('#hbits'))renderHb()}else if(cur.kind==='pump'){if($('#pumpits'))renderPump()}else if(cur.kind==='wpipe'){if($('#wpits'))renderWp()}else if(cur.kind==='dfit'){if($('#dfits'))renderDf()}else if(cur.kind==='slab'){if($('#slabs'))renderSlab()}else if(cur.kind==='sleeve'){if($('#sleeves'))renderSleeves()}else if(cur.kind==='wtest'){if($('#testRows'))renderTestRows()}else if(cur.kind==='drain'){if($('#spaces'))renderSpaces()}else{if($('#items'))renderItems();if($('#pipeRows'))renderPipeRows();if($('#fitRows'))renderFitRows();if($('#ductRows'))renderDuctRows();if($('#wireRows'))renderWireRows()}
   renderPhotos();
 }
 function orphan(ids){(cur.photos||[]).forEach(p=>{if(ids.includes(p.ref))p.ref=''})}
@@ -1500,10 +1501,7 @@ function drainPhotoText(r,p){
 function genPhotoText(r,p){
   if(r.type==='duct'&&modeOf(r)==='mat'){const d=ductPhotoText(r,p);if(d)return d}
   if(r.kind==='drain')return drainPhotoText(r,p);
-  if(isFrWire(r)&&!p.cap){const st=frStd(r.mat.spec,r.mat.name),m=r.wm||{},j=frJudge(r);
-    const desc=[`廠牌:${r.mat.brand||''}`,`規格:${r.mat.name} ${r.mat.spec||''}`];
-    if(st)FR_ROWS.forEach(([k,nm],i)=>{if(st[i]!=null)desc.push(`${nm}:標準${fx1(st[i])}mm 允許${frRange(st,i)}mm 實測:${m[k]?m[k]+'mm':''}${j[k]===false?' ×':''}`)});
-    return {item:`${typeName(r)}材料進場查驗`,where:(r.location&&r.location!=='其他'?r.location:MAT_LOC),desc}}
+  if(isFrWire(r)&&r.wires){const w=wirePhotoText(r,p);if(w)return w}
   const l=r.loc||{};
   const item=modeOf(r)==='mat'?`${typeName(r)}材料進場查驗`:r.kind==='wtest'?'給排水管壓力試驗':r.kind==='drain'?'污廢水管吊管施工查驗':`${cat(r.cat).name}設備配管施工查驗`;
   const where=r.kind==='drain'?drainLoc(r.form):r.loc?[l.floor,l.room,l.part,l.space].filter(Boolean).join(' ')+(l.note?' Line '+l.note:''):photoWhere(r);
@@ -2015,6 +2013,71 @@ function renderFrWire(){const r=cur,box=$('#frRows');if(!box)return;r.wm=r.wm||{
 function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec,r.mat.name);if(!st)return '';const j=frJudge(r),m=r.wm||{};
   return `<table class="sec"><tr><th>量測項目</th><th>標準值 mm</th><th>允許範圍 mm</th><th>實測值 mm</th><th>結果</th></tr>
     ${FR_ROWS.map(([k,nm],i)=>st[i]==null?'':`<tr><td>${nm}</td><td class="c">${fx1(st[i])}</td><td class="c small">${frRange(st,i)}</td><td class="c">${esc(m[k]||'')}</td><td class="res-sym">${j[k]==null?'':j[k]?'○':'×'}</td></tr>`).join('')}</table>`}
+
+/* ---------- 電線電纜：比照管材，多規格列（標準值／實際值／外觀打印／照片） ---------- */
+const WIRE_TAGS=['總覽','導體外徑','絕緣厚度','被覆厚度','完成外徑','外觀打印'];
+const WIRE_K=['cond','ins','sh','od'];
+/* 電線外觀打印（依規格自動帶入） */
+const WIRE_PRINT={'PVC電線|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','PVC電線|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026'};
+const newWire=()=>({id:uid(),spec:'',brand:'華新麗華',std:{},act:{},qty:'',inQty:'',print:''});
+function wireInit(r){if(r.wires)return;const w=newWire();w.spec=(r.mat&&r.mat.spec)||'';const st=frStd(w.spec,r.mat&&r.mat.name);if(st)WIRE_K.forEach((k,i)=>{w.std[k]=st[i]==null?'':String(st[i])});w.act={...(r.wm||{})};r.wires=[w]}
+function wireStd(x){return WIRE_K.map(k=>{const v=num(x.std&&x.std[k]);return v==null?null:v})}
+function wireJudge(x){const st=wireStd(x),out={};let all=null;
+  FR_ROWS.forEach(([k,,rng],i)=>{const v=num(x.act&&x.act[k]);if(st[i]==null||v==null){out[k]=null;return}const [lo,hi]=rng(st[i]);out[k]=v>=lo-1e-9&&(hi==null||v<=hi+1e-9);all=all===false?false:(out[k]?true:false)});
+  out.all=all;return out}
+const wireRange=(x,i)=>{const st=wireStd(x);return st[i]==null?'':frRange(st,i)};
+function wireTag(r,p){if(p.tag&&WIRE_TAGS.includes(p.tag))return p.tag;const row=(r.wires||[]).find(x=>x.id===p.ref);if(!row)return '';
+  const un=bySeq(r).filter(q=>q.ref===p.ref&&!WIRE_TAGS.includes(q.tag)),used=new Set(bySeq(r).filter(q=>q.ref===p.ref&&WIRE_TAGS.includes(q.tag)).map(q=>q.tag)),free=WIRE_TAGS.filter(t=>!used.has(t));
+  return free[un.indexOf(p)]||''}
+function wirePhStrip(r,x){const list=sortedPhotos(r).filter(p=>p.ref===x.id);
+  return `<div class="phstrip">${list.map(p=>`<div class="pht">${p.src?`<img src="${p.src}" alt="照片 ${phNo(r,p)}">`:`<span class="w">載入中</span>`}<b>${phNo(r,p)} ${esc(wireTag(r,p))}</b><button type="button" data-phdel="${p.id}" aria-label="刪除照片">✕</button></div>`).join('')}</div>
+    <div class="opts" style="margin-top:6px">${WIRE_TAGS.map(t=>`<label class="opt">＋${t}<input type="file" accept="image/*" hidden data-phref="${x.id}" data-phtag="${t}"></label>`).join('')}</div>`}
+function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit(r);const sp=WIRE_KINDS[r.mat.name]||[];
+  box.innerHTML=r.wires.length?r.wires.map((x,n)=>{const j=wireJudge(x);x.std=x.std||{};x.act=x.act||{};
+    const fs=k=>`<input type="text" inputmode="decimal" data-wk="std.${k}" data-wn="${n}" value="${esc(x.std[k]||'')}">`;
+    const fa=(k,i)=>`<label>${FR_ROWS[i][1]} mm <span data-wj="${k}${n}">${mark(j[k])}</span><input type="text" inputmode="decimal" class="${j[k]===false?'bad':''}" data-wk="act.${k}" data-wn="${n}" value="${esc(x.act[k]||'')}" placeholder="實測"></label>`;
+    return `<div class="prow ${j.all===false?'ng':''}">
+      <div class="prow-h"><b class="num">${n+1}</b><select data-wk="spec" data-wn="${n}"><option value="">選規格</option>${sp.map(v=>`<option ${v===x.spec?'selected':''}>${v}</option>`).join('')}</select>
+        <span class="grow"></span><span data-wres="${n}">${j.all==null?'':j.all?'<span class="chip ok">合格</span>':'<span class="chip ng">不合格</span>'}</span>
+        <button type="button" class="btn small danger" data-wdel="${n}">刪除</button></div>
+      <div class="pgrid2">
+        <div class="pcol"><span class="muted">標準值</span>${WIRE_K.map((k,i)=>`<label>${FR_ROWS[i][1]} mm<span class="muted small" data-wr="${k}${n}">${wireRange(x,i)?'允許 '+wireRange(x,i):''}</span>${fs(k)}</label>`).join('')}</div>
+        <div class="pcol"><span class="muted">實際值</span>${WIRE_K.map((k,i)=>fa(k,i)).join('')}
+          <label>抽驗數量<input type="text" inputmode="numeric" data-wk="qty" data-wn="${n}" value="${esc(x.qty||'')}" placeholder="1"></label>
+          <label>進場數量 m（照片用）<input type="text" inputmode="decimal" data-wk="inQty" data-wn="${n}" value="${esc(x.inQty||'')}" placeholder="例：2000"></label></div>
+      </div>
+      <div class="pextra">
+        <label>廠牌<input type="text" data-wk="brand" data-wn="${n}" value="${esc(x.brand||'')}" placeholder="華新麗華"></label>
+        <label>外觀打印（線身印字）<textarea data-wk="print" data-wn="${n}" rows="2" placeholder="例：華新麗華 600V FR XLPE/PVC 1.6mm 耐燃電纜 CNS…">${esc(x.print||'')}</textarea></label>
+      </div>
+      <div class="fld"><span>此規格照片（依序：${WIRE_TAGS.join('、')}）</span>${wirePhStrip(r,x)}</div></div>`}).join(''):'<div class="empty">尚無規格，按「新增一種規格」。</div>';
+  box.oninput=e=>{const el=e.target,k=el.dataset.wk;if(!k)return;const n=+el.dataset.wn,x=r.wires[n];if(!x)return;
+    if(k==='spec'){x.spec=el.value;const st=frStd(x.spec,r.mat.name);x.std={};if(st)WIRE_K.forEach((q,i)=>{x.std[q]=st[i]==null?'':String(st[i])});const pr=WIRE_PRINT[r.mat.name+'|'+x.spec];if(pr&&(!x.print||Object.values(WIRE_PRINT).includes(x.print)))x.print=pr;else if(!pr&&Object.values(WIRE_PRINT).includes(x.print))x.print='';renderWireRows();dirty();return}
+    if(k.includes('.')){const [a,b]=k.split('.');x[a]=x[a]||{};x[a][b]=el.value}else x[k]=el.value;
+    const j=wireJudge(x);WIRE_K.forEach((q,i)=>{const m=box.querySelector(`[data-wj="${q}${n}"]`);if(m)m.innerHTML=mark(j[q]);const ip=box.querySelector(`[data-wk="act.${q}"][data-wn="${n}"]`);if(ip)ip.classList.toggle('bad',j[q]===false);const rg=box.querySelector(`[data-wr="${q}${n}"]`);if(rg)rg.textContent=wireRange(x,i)?'允許 '+wireRange(x,i):''});
+    const rs=box.querySelector(`[data-wres="${n}"]`);if(rs)rs.innerHTML=j.all==null?'':j.all?'<span class="chip ok">合格</span>':'<span class="chip ng">不合格</span>';dirty()};
+  box.onchange=e=>{const k=e.target.dataset.wk;if(k&&k.startsWith('act.')){const x=r.wires[+e.target.dataset.wn],q=k.slice(4);if(wireJudge(x)[q]===false)toast(`⚠ ${FR_ROWS[WIRE_K.indexOf(q)][1]} 超出允許範圍，請確認`)}};
+  box.onclick=e=>{const d=e.target.closest('[data-wdel]');if(!d)return;if(!d.dataset.arm){d.dataset.arm='1';d.textContent='確定？';setTimeout(()=>{if(d.isConnected){d.dataset.arm='';d.textContent='刪除'}},2500);return}
+    const [g]=r.wires.splice(+d.dataset.wdel,1);orphan([g.id]);renderWireRows();renderPhotos();dirty()};
+  const a=$('#addWire');if(a)a.onclick=()=>{const last=r.wires[r.wires.length-1],w=newWire();if(last)w.brand=last.brand;r.wires.push(w);renderWireRows();dirty()};
+}
+function wireSheet(r){
+  const v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;'}</span>`;
+  const rows=r.wires.map(x=>{const st=wireStd(x),j=wireJudge(x);
+    const std=[`廠牌:${v(x.brand)}`,`規格:${v(x.spec)}`,...WIRE_K.map((k,i)=>st[i]==null?'':`${FR_ROWS[i][1]}:${fx1(st[i])}mm（${wireRange(x,i)}）`).filter(Boolean),'外觀:無破損'].join('<br>');
+    const got=[cb(!!x.brand,'廠牌:'+v(x.brand)),cb(!!x.spec,'規格:'+v(x.spec)),...WIRE_K.map((k,i)=>st[i]==null?'':`${FR_ROWS[i][1]}:${ul(x.act&&x.act[k])}mm${j[k]===false?' ×':''}`).filter(Boolean),cb(!!x.print,'外觀打印:')+(x.print?'<br>'+v(x.print):'')].join('<br>');
+    return `<tr><td class="c">${v(r.mat.name)}<br>${v(x.spec)}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`}).join('');
+  return sheet55(r,r.mat.name||'電線',rows);
+}
+function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
+  const item=(r.mat&&r.mat.use)||`${r.mat.name||'電線'}`,where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
+  if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/)};if(!x)return null;
+  const t=wireTag(r,p),st=wireStd(x),a=x.act||{};const i=WIRE_K.findIndex((k,ii)=>FR_ROWS[ii][1]===t);
+  let desc;
+  if(i>=0)desc=[`設計值${t}: ${st[i]==null?'':fx1(st[i])+'mm'} 允許${wireRange(x,i)}mm`,`實際量測:${a[WIRE_K[i]]?a[WIRE_K[i]]+'mm':''}`];
+  else if(t==='外觀打印')desc=['外觀打印:',x.print||''];
+  else desc=[`廠牌:${x.brand||''}`,`規格:${r.mat.name} ${x.spec||''}`,...WIRE_K.map((k,ii)=>st[ii]==null?'':`${FR_ROWS[ii][1]}:${fx1(st[ii])}mm 允許${wireRange(x,ii)}mm 實測:${a[k]?a[k]+'mm':''}`).filter(Boolean),...(x.inQty?[`進場數量:${inQ(x)}`]:[]),...(x.print?['外觀打印:',x.print]:[])];
+  return {item,where,desc:desc.filter(v=>v!=='')}}
 const WIRE_KINDS={'PVC電線':['2.0mm','3.5mm²','5.5mm²','8mm²'],'耐燃電線':['1.25mm²×2C×1200M','1.6mm²×1C×2000M','2.0mm²×1C×2000M'],'950°C耐燃電纜':Object.keys(FR950)};
 const WIRE_SPECS=WIRE_KINDS['PVC電線'];
 function wireMatFields(r){
@@ -2022,7 +2085,7 @@ function wireMatFields(r){
   const sp=WIRE_KINDS[r.mat.name];
   return `<label class="field"><span>材料名稱</span><select id="m_wname">${Object.keys(WIRE_KINDS).map(v=>`<option ${v===r.mat.name?'selected':''}>${v}</option>`).join('')}</select></label>
       <label class="field"><span>廠牌</span><input type="text" id="m_brand" value="華新麗華" readonly></label>
-      <label class="field"><span>規格</span><select id="m_spec"><option value="" ${sp.includes(r.mat.spec)?'':'selected'} disabled>請選擇規格</option>${sp.map(v=>`<option ${v===r.mat.spec?'selected':''}>${v}</option>`).join('')}</select></label>`;
+`;
 }
 const stdKey=r=>r.sub||PIPE_DEFAULT[r.type]||r.type;
 const r2=x=>Math.round(x*100)/100;
@@ -4133,7 +4196,7 @@ function showPrint(list,back,title,editId){
       ${editId?`<button class="btn primary" id="doEdit">編輯</button>`:''}
       <button class="btn ${editId?'':'primary'}" id="doPrint">列印</button></div>
     ${list.length===1&&list[0].kind==='slab'&&list[0].form.items.some(x=>x.sys)?`<div class="stabs psys" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 10px">${['全部','電氣','弱電','消防','空調','其他'].filter(t=>t==='全部'||list[0].form.items.some(x=>x.sys===t)).map(t=>`<button type="button" class="${(printSys||'全部')===t?'on':''}" data-psys="${t}"${SYS_KEY[t]?` style="--c:var(--c-${SYS_KEY[t]})"`:''}>${t}</button>`).join('')}</div>`:''}
-    <div class="psheets" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 96px">${list.map(r=>(r.kind==='gen'?genSheet(r):r.kind==='drain'?drainSheet(r):r.kind==='wtest'?testSheet(r):r.kind==='sleeve'?sleeveSheet(r):r.kind==='slab'?slabSheet(r):r.kind==='dfit'?dfSheet(r):r.kind==='wpipe'?wpSheet(r):r.kind==='pump'?pumpSheet(r):r.kind==='hbox'?hbSheet(r):r.kind==='hrv'?hrvSheet(r):isPipeMat(r)?(r.fitting?fitSheet(r):pipeSheet(r)):sheetHTML(r))+photoPages(r)).join('')}</div>`;
+    <div class="psheets" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 96px">${list.map(r=>(r.kind==='gen'?genSheet(r):r.kind==='drain'?drainSheet(r):r.kind==='wtest'?testSheet(r):r.kind==='sleeve'?sleeveSheet(r):r.kind==='slab'?slabSheet(r):r.kind==='dfit'?dfSheet(r):r.kind==='wpipe'?wpSheet(r):r.kind==='pump'?pumpSheet(r):r.kind==='hbox'?hbSheet(r):r.kind==='hrv'?hrvSheet(r):isPipeMat(r)?(r.fitting?fitSheet(r):pipeSheet(r)):isFrWire(r)&&r.wires?wireSheet(r):sheetHTML(r))+photoPages(r)).join('')}</div>`;
   $('#doPrint').onclick=()=>window.print();
   const bar=document.createElement('div');bar.className='printbar';
   bar.innerHTML=`<div class="savebar-in">${editId?`<button class="btn" id="doEdit2" type="button">編輯</button>`:''}<span class="grow"></span><button class="btn" id="doPdf2" type="button">⬇ 下載</button><button class="btn primary" id="doPrint2" type="button">列印</button></div>`;

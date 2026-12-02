@@ -2016,7 +2016,7 @@ function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec,r.mat.na
 const WIRE_TAGS=['總覽','導體外徑','絕緣厚度','被覆厚度','完成外徑','外觀打印'];
 const WIRE_K=['cond','ins','sh','od'];
 /* 電線外觀打印（依規格自動帶入） */
-const WIRE_PRINT={'PVC電線|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','PVC電線|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026'};
+const WIRE_PRINT={'PVC電線|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','PVC電線|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026','XLPE耐燃電線|1.6mm²×1C×2000M':'600V 380℃ HR-CV 1.6mm x 1C WALSIN LIHWA 2026 HR-9605'};
 const newWire=()=>({id:uid(),spec:'',brand:'華新麗華',std:{},act:{},qty:'',inQty:'',print:''});
 function wireInit(r){if(r.wires)return;const w=newWire();w.spec=(r.mat&&r.mat.spec)||'';const st=frStd(w.spec,r.mat&&r.mat.name);if(st)WIRE_K.forEach((k,i)=>{w.std[k]=st[i]==null?'':String(st[i])});w.act={...(r.wm||{})};r.wires=[w]}
 function wireStd(x){return WIRE_K.map(k=>{const v=num(x.std&&x.std[k]);return v==null?null:v})}

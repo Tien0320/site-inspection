@@ -588,6 +588,8 @@ const MAT_SYS=['elec','fire','hvac','low','plumb'];
 const withSys=(r,name)=>{const k=r&&r.matSys;if(!k||typeof cat!=='function')return name;const sn=cat(k).name;return String(name||'').includes(sn)?name:`${sn}系統 ${name||''}`};
 const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
 const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
+/* 材料紀錄所屬系統：有選用所選；沒選時耐燃電線歸消防，其餘歸該材料的第一個系統 */
+const recMatSys=r=>{const L=matSysList(r);if(r.matSys&&L.includes(r.matSys))return r.matSys;if(r.type==='wire'&&/耐燃/.test((r.mat&&r.mat.name)||'')&&L.includes('fire'))return 'fire';return L[0]||''};
 function matSysField(r){const L=matSysList(r);if(L.length<2)return '';if(r.matSys&&!L.includes(r.matSys))r.matSys='';
   const cur_=r.matSys,opt=k=>`<span class="ic" style="--c:var(--c-${k})">${ICON[k]}</span><span class="nm">${cat(k).name}</span>`;
   return `<div class="field"><span>系統</span><div class="isel" id="m_sys"><button type="button" class="isel-b" aria-haspopup="listbox" aria-expanded="false" style="--c:${cur_?`var(--c-${cur_})`:'var(--line)'}">${cur_?opt(cur_):'<span class="nm muted">請選擇系統</span>'}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -959,10 +961,10 @@ function viewHome(){
     html+=`<section><p class="label">查驗類別</p><div class="mseg big" role="tablist" aria-label="查驗類別">${MODES.map(m=>{const n=recUnits(recs.filter(r=>modeOf(r)===m.key));
       return `<button role="tab" aria-selected="${m.key===md}" class="${m.key===md?'on':''}" data-m="${m.key}"><span class="ipair">${MODE_ICON[m.key]||''}<span class="itxt"><b>${m.name}</b><span class="num">${n} 筆</span></span></span></button>`}).join('')}</div></section>`;
     if(md==='mat'){const mts=MAT_TYPES.filter(t=>!t.proj||t.proj===curProj),msys=MAT_SYS.includes(LS.get('matSys'))?LS.get('matSys'):'elec';
-      html+=`<section><p class="label">材料查驗・系統</p><div class="msys">${MAT_SYS.map(k=>{const c=cat(k),ts=mts.filter(t=>matInSys(t,k)),rs=recs.filter(r=>modeOf(r)==='mat'&&ts.some(t=>t.key===r.type)&&(r.matSys&&matSysList(r).includes(r.matSys)?r.matSys===k:true)),ng=rs.filter(r=>status(r).k==='ng').length;
+      html+=`<section><p class="label">材料查驗・系統</p><div class="msys">${MAT_SYS.map(k=>{const c=cat(k),ts=mts.filter(t=>matInSys(t,k)),rs=recs.filter(r=>modeOf(r)==='mat'&&ts.some(t=>t.key===r.type)&&recMatSys(r)===k),ng=rs.filter(r=>status(r).k==='ng').length;
         return `<button type="button" class="msysb ${k===msys?'on':''}" style="--c:var(--c-${k})" data-msys="${k}"><span class="ic">${ICON[k]}</span><span class="tx"><b>${c.name}</b><span class="num">${ts.length} 項${rs.length?` · ${rs.length} 筆`:''}${ng?` · 待改善 ${ng}`:''}</span></span></button>`}).join('')}</div></section>`;
       html+=[0].map(()=>`<section><p class="label">${cat(msys).name}・材料種類</p><div class="tiles">${mts.filter(t=>matInSys(t,msys)).map(t=>{
-      const rs=recs.filter(r=>modeOf(r)==='mat'&&r.type===t.key),ng=rs.filter(r=>status(r).k==='ng').length;
+      const rs=recs.filter(r=>modeOf(r)==='mat'&&r.type===t.key&&recMatSys(r)===msys),ng=rs.filter(r=>status(r).k==='ng').length;
       return `<button class="tile" style="--c:var(--c-${msys})" data-mat="${t.key}">
         <span class="ic">${MAT_ICON[t.key]||MAT_ICON.other}</span><span class="nm">${t.name}</span>
         <span class="ct"><span class="num">${rs.length} 筆</span>${ng?`<span class="chip ng">待改善 ${ng}</span>`:''}</span></button>`}).join('')}</div></section>`).join('')}
@@ -1088,7 +1090,7 @@ function viewMat(tk){
   if(!t||!p)return go('home');
   LS.set('mode','mat');
   setTop(`材料查驗・${t.name}<span class="sub">${esc(p.name)}</span>`,'home');
-  const list=records.filter(r=>r.projectId===curProj&&modeOf(r)==='mat'&&r.type===tk).sort((a,b)=>b.date.localeCompare(a.date)||(b.updated-a.updated));
+  const ms=LS.get('matSys'),list=records.filter(r=>r.projectId===curProj&&modeOf(r)==='mat'&&r.type===tk&&(!ms||!matSysList(r).includes(ms)||recMatSys(r)===ms)).sort((a,b)=>b.date.localeCompare(a.date)||(b.updated-a.updated));
   $('#view').innerHTML=`
     <div class="row">
       <button class="btn primary grow" id="newRec">＋ 新增${t.name}材料查驗</button>
@@ -4501,6 +4503,7 @@ function startUpdateCheck(){
   catch(e){$('#view').innerHTML='<div class="empty">此瀏覽器無法儲存資料（可能是無痕模式）。請改用一般模式開啟。</div>';return}
   for(const r of records)if(r.mode==='mat'&&r.cat!=='mat'){r.cat='mat';r.type=r.type==='hang'?'pvcB':'box';await DB.put('records',r)}
   for(const r of records)if(r.mode==='mat'&&r.type==='pipe'){r.type='pvcB';await DB.put('records',r)}
+  for(const r of records)if(r.mode==='mat'&&!r.matSys&&matSysList(r).length>1){r.matSys=recMatSys(r);DB.put('records',r)} // 舊材料紀錄補上系統
   for(const r of records)if(r.type==='wire'&&r.mat&&r.mat.name==='950°C耐燃電纜'){r.mat.name='950℃ XLPE(PVC)被覆耐燃電纜';DB.put('records',r)}
   for(const r of records)if(r.type==='wire'&&r.mat&&(r.mat.name==='耐燃電線'||r.mat.name==='XLPE耐燃電線'||r.mat.name==='XLPE(PVC)被覆耐燃電線')){r.mat.name='XLPE(PVC)被覆耐燃電纜';DB.put('records',r)} // 名稱改為 XLPE耐燃電線
   for(const r of records)if((r.kind==='hbox'||r.kind==='hrv')&&r.mode!=='mat'){r.mode='mat';r.cat='mat';DB.put('records',r)} // 消防栓箱、全熱交換器改列材料查驗

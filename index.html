@@ -104,6 +104,11 @@ textarea{min-height:72px;resize:vertical}
 .msysb .tx{display:flex;flex-direction:column;gap:2px}.msysb b{font-size:16px}.msysb .num{font-size:12px}
 .msysb:hover{border-color:var(--c)}
 .msysb.on{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--ink)}.msysb.on::before{opacity:1}
+.frw{display:grid;gap:8px}
+.frw-r{display:grid;grid-template-columns:110px 1fr 180px;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)}
+.frw-r.ng{border-color:var(--bad,#e5534b)}
+.frw-in{display:flex;align-items:center;gap:6px}
+@media (max-width:640px){.frw-r{grid-template-columns:1fr}}
 .isel{position:relative}
 .isel-b{position:relative;width:100%;display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 36px 5px 10px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .isel-b .chev{position:absolute;right:10px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--ink-2)}
@@ -516,7 +521,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-09';
+const APP_VERSION='2026.12.02-10';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -1172,6 +1177,8 @@ function viewRec(id){
     <div id="pipeRows" class="prows"></div>
     <button class="btn primary" id="addPipe" type="button" style="width:100%;margin-top:10px">＋ 新增一種管徑</button>
     <p class="muted" style="margin:6px 0 0">選好管徑會自動帶入 CNS 標準外徑、厚度與公差（可修改）；廠牌與外觀打印依管徑各自記住。實測值超出公差會標紅並提醒。</p></section>`:''}
+  ${isFrWire(r)?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">耐燃電線量測　標準值／實測值</p></div><div id="frRows"></div>
+    <p class="muted" style="margin:6px 0 0">依規格自動帶入型錄標準值（約值）；實測值超出允許範圍會標紅並提醒。</p></section>`:''}
   ${modeOf(r)==='mat'&&r.type==='duct'?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">風管量測</p></div><div id="ductRows" class="prows"></div>
     <button class="btn primary" id="addDuct" type="button" style="width:100%;margin-top:10px">＋ 新增一節風管</button>
     <p class="muted" style="margin:6px 0 0">選號數自動帶入厚度範圍（可修改，依號數記住）；實測厚度超出範圍會標紅。</p></section>`:''}
@@ -1196,7 +1203,7 @@ function viewRec(id){
     <p class="muted" style="margin:6px 0 0">列印時所有照片依上傳順序貼在「施工照片黏貼表」，說明自動帶入樓層、位置與項目。</p></section>
 
 `;
-  renderItems(); renderPhotos(); if(r.type==='duct'&&modeOf(r)==='mat')renderDuctRows(); if(isPipeMat(r)){if(r.fitting)renderFitRows();else renderPipeRows()}
+  renderItems(); renderPhotos(); if(r.type==='duct'&&modeOf(r)==='mat')renderDuctRows(); if(isPipeMat(r)){if(r.fitting)renderFitRows();else renderPipeRows()} if(isFrWire(r))renderFrWire();
   const bind=(sel,key)=>{if($(sel))$(sel).addEventListener('input',e=>{r[key]=e.target.value;dirty()})};
   if($('#f_locSel'))$('#f_locSel').addEventListener('change',e=>{r.location=e.target.value==='其他'?'其他':MAT_LOC;dirty();const y=scrollY;render();scrollTo(0,y);if($('#f_loc'))$('#f_loc').focus()});
   bind('#f_date','date');if($('#f_stage'))bind('#f_stage','stage');
@@ -1208,6 +1215,7 @@ function viewRec(id){
   if($('#m_sys'))$('#m_sys').querySelector('.isel-l').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;r.matSys=b.dataset.v;
     if(r.type==='wire'){const nm=r.matSys==='fire'?'耐燃電線':'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;if(!WIRE_KINDS[nm].includes(r.mat.spec))r.mat.spec=''}}
     dirty();const y=scrollY;render();scrollTo(0,y)});
+  if($('#m_spec')&&r.type==='wire')$('#m_spec').addEventListener('change',()=>{if(isFrWire(r))renderFrWire()});
   if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;if(!WIRE_KINDS[r.mat.name].includes(r.mat.spec))r.mat.spec='';dirty();const y=scrollY;render();scrollTo(0,y)});
   if(r.type==='duct'&&$('#m_name'))$('#m_name').addEventListener('change',e=>{setDuctKind(r,e.target.value);const y=scrollY;render();scrollTo(0,y)});
   bind('#f_defect','defect');bind('#f_fix','fix');bind('#f_rdate','recheckDate');bind('#f_recheck','recheck');bind('#f_remark','remark');
@@ -1961,6 +1969,40 @@ function pipeMatFields(r){
       <label class="field"><span>${r.type==='gi'?'用途（消防／空調／給水）':'用途（照片查驗項目）'}</span><input type="text" id="m_use" list="useList" value="${esc(r.mat.use||'')}" placeholder="${esc(pipeUse({...r,mat:{}}))}">${r.type==='gi'?'<datalist id="useList"><option>消防</option><option>空調</option><option>給水</option></datalist>':''}</label>`;
 }
 /* 電線材料：名稱、廠牌固定，規格下拉 */
+/* 耐燃電線（華新麗華型錄）：[導體外徑, 絕緣厚度, 被覆厚度, 完成外徑] mm（均為「約」值） */
+const FR_WIRE={
+  1:{'1/1.2':[1.2,0.8,1.5,6.6],'1/1.6':[1.6,0.8,1.5,7.0],'1/2.0':[2.0,0.8,1.5,7.4],'1/2.6':[2.6,1.0,1.5,8.4],
+     '1.25':[1.35,0.8,1.5,6.8],'2.0':[1.8,0.8,1.5,7.2],'3.5':[2.4,0.8,1.5,7.8],'5.5':[3.0,1.0,1.5,8.8],'8':[3.6,1.0,1.5,9.4],
+     '14':[4.4,1.0,1.5,10.5],'22':[5.5,1.2,1.5,12.0],'30':[6.5,1.2,1.5,13.0],'38':[7.3,1.2,1.5,14.0],'50':[8.5,1.5,1.5,16.0],
+     '60':[9.3,1.5,1.5,16.5],'80':[10.8,1.5,1.5,18.0],'100':[12.0,2.0,1.5,20.0],'125':[13.5,2.0,1.5,22.0],'150':[14.7,2.0,1.6,23.0],
+     '200':[17.0,2.5,1.7,27.0],'250':[19.0,2.5,1.8,29.0],'325':[21.7,2.5,1.9,32.0],'400':[24.1,2.5,2.0,34.5],'500':[26.9,3.0,2.2,38.5]},
+  2:{'1/1.2':[1.2,0.8,1.5,10.5],'1/1.6':[1.6,0.8,1.5,11.0],'1/2.0':[2.0,0.8,1.5,12.0],'1/2.6':[2.6,1.0,1.5,14.0],
+     '1.25':[1.35,0.8,1.5,11.0],'2.0':[1.8,0.8,1.5,12.0],'3.5':[2.4,0.8,1.5,13.0],'5.5':[3.0,1.0,1.5,15.0],'8':[3.6,1.0,1.5,16.0],
+     '14':[4.4,1.0,1.5,18.5],'22':[5.5,1.2,1.6,21.5],'30':[6.5,1.2,1.6,23.5],'38':[7.3,1.2,1.7,25.0],'50':[8.5,1.5,1.8,28.0],
+     '60':[9.3,1.5,1.9,31.0],'80':[10.8,1.5,2.0,34.0],'100':[12.0,2.0,2.2,39.0],'125':[13.5,2.0,2.4,43.0],'150':[14.7,2.0,2.4,45.0],
+     '200':[17.0,2.5,2.7,53.0],'250':[19.0,2.5,2.8,57.0],'325':[21.7,2.5,3.1,63.0],'400':[24.1,2.5,3.5,70.0],'500':[26.9,3.0,3.8,78.0]}};
+const FR_SPEC_KEY={'1.25mm²×2C×1200M':[2,'1.25'],'1.6mm²×1C×2000M':[1,'1/1.6']};
+function frStd(spec){const k=FR_SPEC_KEY[spec];if(k)return FR_WIRE[k[0]][k[1]];
+  const m=/^([\d.]+)mm²?×(\d)C/.exec(spec||'');return m&&FR_WIRE[m[2]]&&FR_WIRE[m[2]][m[1]]||null}
+/* 判定：導體外徑 ±5%、完成外徑 ±10%（型錄為約值）；絕緣最薄 ≥ 標稱×0.9−0.1、被覆最薄 ≥ 標稱×0.85−0.1 */
+const FR_ROWS=[['cond','導體外徑',v=>[r2(v*0.95),r2(v*1.05)],'±5%'],['ins','絕緣厚度',v=>[r2(v*0.9-0.1),null],'≥ 標稱×0.9−0.1'],
+  ['sh','被覆厚度',v=>[r2(v*0.85-0.1),null],'≥ 標稱×0.85−0.1'],['od','完成外徑',v=>[r2(v*0.9),r2(v*1.1)],'±10%']];
+const isFrWire=r=>modeOf(r)==='mat'&&r.type==='wire'&&r.mat&&r.mat.name==='耐燃電線';
+function frJudge(r){const st=frStd(r.mat.spec),m=r.wm||{},out={};let all=null;
+  FR_ROWS.forEach(([k,,rng],i)=>{const v=num(m[k]);if(!st||v==null){out[k]=null;return}const [lo,hi]=rng(st[i]);out[k]=v>=lo-1e-9&&(hi==null||v<=hi+1e-9);all=all===false?false:out[k]&&(all!==false)});
+  out.all=all;return out}
+function frRange(st,i){const [lo,hi]=FR_ROWS[i][2](st[i]);return hi==null?`≥ ${lo}`:`${lo} ～ ${hi}`}
+function renderFrWire(){const r=cur,box=$('#frRows');if(!box)return;r.wm=r.wm||{};const st=frStd(r.mat.spec),j=frJudge(r);
+  box.innerHTML=!st?'<div class="empty">請先在上方選擇規格，會自動帶入型錄標準值。</div>':`<div class="frw">${FR_ROWS.map(([k,nm,,rule],i)=>`<div class="frw-r ${j[k]===false?'ng':''}">
+    <b>${nm}</b><span class="muted small">標準 約 ${st[i]} mm　允許 ${frRange(st,i)}（${rule}）</span>
+    <label class="frw-in"><input type="text" inputmode="decimal" data-wm="${k}" class="${j[k]===false?'bad':''}" value="${esc(r.wm[k]||'')}" placeholder="實測 mm"><span data-wmj="${k}">${mark(j[k])}</span></label></div>`).join('')}</div>`;
+  box.oninput=e=>{const el=e.target;if(!el.dataset.wm)return;r.wm[el.dataset.wm]=el.value;const j=frJudge(r);
+    FR_ROWS.forEach(([k])=>{const q=box.querySelector(`[data-wmj="${k}"]`);if(q)q.innerHTML=mark(j[k]);const ip=box.querySelector(`[data-wm="${k}"]`);if(ip){ip.classList.toggle('bad',j[k]===false);ip.closest('.frw-r').classList.toggle('ng',j[k]===false)}});dirty()};
+  box.onchange=e=>{const k=e.target.dataset.wm;if(k&&frJudge(r)[k]===false)toast(`⚠ ${FR_ROWS.find(x=>x[0]===k)[1]} 超出允許範圍，請確認`)};
+}
+function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec);if(!st)return '';const j=frJudge(r),m=r.wm||{};
+  return `<table class="sec"><tr><th>量測項目</th><th>型錄標準值(約) mm</th><th>允許範圍 mm</th><th>實測值 mm</th><th>結果</th></tr>
+    ${FR_ROWS.map(([k,nm],i)=>`<tr><td>${nm}</td><td class="c">${st[i]}</td><td class="c small">${frRange(st,i)}</td><td class="c">${esc(m[k]||'')}</td><td class="res-sym">${j[k]==null?'':j[k]?'○':'×'}</td></tr>`).join('')}</table>`}
 const WIRE_KINDS={'PVC電線':['2.0mm','3.5mm²','5.5mm²'],'耐燃電線':['1.25mm²×2C×1200M','1.6mm²×1C×2000M']};
 const WIRE_SPECS=WIRE_KINDS['PVC電線'];
 function wireMatFields(r){
@@ -3966,7 +4008,7 @@ function sheetHTML(r){
       :`<tr><td class="k">檢查時機</td><td colspan="3">${STAGES.map(s=>(s==='施工完成'?'■':'□')+s).join('　')}</td></tr>
       <tr><td class="k">查驗位置</td><td colspan="3">${esc(r.location)}</td></tr>`}
     </table>
-    ${isPipeMat(r)?pipeTable(r):''}
+    ${isPipeMat(r)?pipeTable(r):''}${frSheet(r)}
     <table class="sec">
       <colgroup><col style="width:7%"><col style="width:22%"><col style="width:38%"><col style="width:9%"><col style="width:24%"></colgroup>
       <tr><th>項次</th><th>檢查項目</th><th>檢查標準</th><th>結果</th><th>實測紀錄／說明</th></tr>

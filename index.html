@@ -2039,7 +2039,7 @@ function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit
         <span class="grow"></span><span data-wres="${n}">${j.all==null?'':j.all?'<span class="chip ok">合格</span>':'<span class="chip ng">不合格</span>'}</span>
         <button type="button" class="btn small danger" data-wdel="${n}">刪除</button></div>
       <div class="pgrid2">
-        <div class="pcol"><span class="muted">標準值</span>${WIRE_K.map((k,i)=>`<label>${FR_ROWS[i][1]} mm<span class="muted small" data-wr="${k}${n}">${wireRange(x,i)?'允許 '+wireRange(x,i):''}</span>${fs(k)}</label>`).join('')}</div>
+        <div class="pcol"><span class="muted">標準值</span>${WIRE_K.map((k,i)=>`<label>${FR_ROWS[i][1]} mm${fs(k)}</label>`).join('')}</div>
         <div class="pcol"><span class="muted">實際值</span>${WIRE_K.map((k,i)=>fa(k,i)).join('')}
           <label>抽驗數量<input type="text" inputmode="numeric" data-wk="qty" data-wn="${n}" value="${esc(x.qty||'')}" placeholder="1"></label>
           <label>進場數量 m（照片用）<input type="text" inputmode="decimal" data-wk="inQty" data-wn="${n}" value="${esc(x.inQty||'')}" placeholder="例：2000"></label></div>

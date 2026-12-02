@@ -104,6 +104,12 @@ textarea{min-height:72px;resize:vertical}
 .msysb .tx{display:flex;flex-direction:column;gap:2px}.msysb b{font-size:16px}.msysb .num{font-size:12px}
 .msysb:hover{border-color:var(--c)}
 .msysb.on{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--ink)}.msysb.on::before{opacity:1}
+.msyc{display:flex;flex-wrap:wrap;gap:6px}
+.msyc button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px 4px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-2);font:inherit;font-weight:600;cursor:pointer}
+.msyc .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.msyc .ic svg{width:18px;height:18px}
+.msyc button:hover{border-color:var(--c)}
+.msyc button.on{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 20%,var(--surface));color:var(--ink)}
 .tile .nmsub{display:block;font-size:13px;font-weight:500;color:var(--ink-2);margin-top:2px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{position:relative;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px 14px 12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:118px;overflow:hidden}
@@ -502,7 +508,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-06';
+const APP_VERSION='2026.12.02-07';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -568,7 +574,7 @@ const MAT_SYS=['elec','fire','hvac','low','plumb'];
 const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
 const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
 function matSysField(r){const L=matSysList(r);if(L.length<2)return '';if(r.matSys&&!L.includes(r.matSys))r.matSys='';
-  return `<label class="field"><span>系統</span><select id="m_sys"><option value="" ${r.matSys?'':'selected'}>請選擇系統</option>${L.map(k=>`<option value="${k}" ${k===r.matSys?'selected':''}>${cat(k).name}</option>`).join('')}</select></label>`}
+  return `<div class="field" style="grid-column:1/-1"><span>系統</span><div class="msyc" id="m_sys" role="radiogroup">${L.map(k=>`<button type="button" role="radio" aria-checked="${k===r.matSys}" class="${k===r.matSys?'on':''}" style="--c:var(--c-${k})" data-v="${k}"><span class="ic">${ICON[k]}</span>${cat(k).name}</button>`).join('')}</div></div>`}
 const MAT_ICON = {
   pvc:null,gi:null,
   pipe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a4 4 0 014 4v8M3 15h9a2 2 0 012 2v4"/></svg>',
@@ -1186,7 +1192,7 @@ function viewRec(id){
   bind('#f_date','date');if($('#f_stage'))bind('#f_stage','stage');
   if(modeOf(r)!=='mat')bindLoc(r);
   r.mat=r.mat||{};['name','brand','spec','qty','ref','use'].forEach(k=>{const el=$('#m_'+k);if(el)el.addEventListener('input',e=>{r.mat[k]=e.target.value;dirty()})});bind('#f_loc','location');bind('#f_insp','inspector');
-  if($('#m_sys'))$('#m_sys').addEventListener('change',e=>{r.matSys=e.target.value;
+  if($('#m_sys'))$('#m_sys').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;r.matSys=b.dataset.v;
     if(r.type==='wire'){const nm=r.matSys==='fire'?'消防-耐燃電線':'PVC電線';if(r.mat.name!==nm){r.mat.name=nm;if(!WIRE_KINDS[nm].includes(r.mat.spec))r.mat.spec=''}}
     dirty();const y=scrollY;render();scrollTo(0,y)});
   if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;if(!WIRE_KINDS[r.mat.name].includes(r.mat.spec))r.mat.spec='';dirty();const y=scrollY;render();scrollTo(0,y)});

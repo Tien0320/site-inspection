@@ -2076,9 +2076,9 @@ function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
   if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/)};if(!x)return null;
   const t=wireTag(r,p),st=wireStd(x),a=x.act||{};const i=WIRE_K.findIndex((k,ii)=>FR_ROWS[ii][1]===t);
   let desc;
-  if(i>=0)desc=[`設計值${t}: ${st[i]==null?'':fx1(st[i])+'mm'} 允許${wireRange(x,i)}mm`,`實際量測:${a[WIRE_K[i]]?a[WIRE_K[i]]+'mm':''}`];
+  if(i>=0)desc=[`設計值${t}: ${st[i]==null?'':fx1(st[i])+'mm'}`,`實際量測:${a[WIRE_K[i]]?a[WIRE_K[i]]+'mm':''}`];
   else if(t==='外觀打印')desc=['外觀打印:',x.print||''];
-  else desc=[`廠牌:${x.brand||''}`,`規格:${r.mat.name} ${x.spec||''}`,...WIRE_K.map((k,ii)=>st[ii]==null?'':`${FR_ROWS[ii][1]}:${fx1(st[ii])}mm 允許${wireRange(x,ii)}mm 實測:${a[k]?a[k]+'mm':''}`).filter(Boolean),...(x.inQty?[`進場數量:${inQ(x)}`]:[]),...(x.print?['外觀打印:',x.print]:[])];
+  else desc=[`廠牌:${x.brand||''}`,`規格:${r.mat.name} ${x.spec||''}`,...WIRE_K.map((k,ii)=>st[ii]==null?'':`${FR_ROWS[ii][1]}:${fx1(st[ii])}mm 實測:${a[k]?a[k]+'mm':''}`).filter(Boolean),...(x.inQty?[`進場數量:${inQ(x)}`]:[]),...(x.print?['外觀打印:',x.print]:[])];
   return {item,where,desc:desc.filter(v=>v!=='')}}
 const WIRE_KINDS={'PVC電線':['2.0mm','3.5mm²','5.5mm²','8mm²'],'XLPE耐燃電線':['1.25mm²×2C×1200M','1.6mm²×1C×2000M','2.0mm²×1C×2000M'],'950°C耐燃電纜':Object.keys(FR950)};
 const WIRE_SPECS=WIRE_KINDS['PVC電線'];

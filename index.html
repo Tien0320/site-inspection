@@ -584,6 +584,8 @@ const MAT_TYPES = [
   {group:'其他材料',key:'other',  sys:'elec hvac plumb low fire', name:'其他材料', code:'O', color:'ink-2', hint:'其他進場材料'}
 ];
 const MAT_SYS=['elec','fire','hvac','low','plumb'];
+/* 表5-5 材料/設備名稱前加系統（名稱已含系統名時不重複） */
+const withSys=(r,name)=>{const k=r&&r.matSys;if(!k||typeof cat!=='function')return name;const sn=cat(k).name;return String(name||'').includes(sn)?name:`${sn}系統 ${name||''}`};
 const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
 const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
 function matSysField(r){const L=matSysList(r);if(L.length<2)return '';if(r.matSys&&!L.includes(r.matSys))r.matSys='';
@@ -1501,7 +1503,7 @@ function genPhotoText(r,p){
   if(r.kind==='drain')return drainPhotoText(r,p);
   if(isFrWire(r)&&r.wires){const w=wirePhotoText(r,p);if(w)return w}
   const l=r.loc||{};
-  const item=modeOf(r)==='mat'?`${typeName(r)}材料進場查驗`:r.kind==='wtest'?'給排水管壓力試驗':r.kind==='drain'?'污廢水管吊管施工查驗':`${cat(r.cat).name}設備配管施工查驗`;
+  const item=modeOf(r)==='mat'?`${withSys(r,typeName(r))}材料進場查驗`:r.kind==='wtest'?'給排水管壓力試驗':r.kind==='drain'?'污廢水管吊管施工查驗':`${cat(r.cat).name}設備配管施工查驗`;
   const where=r.kind==='drain'?drainLoc(r.form):r.loc?[l.floor,l.room,l.part,l.space].filter(Boolean).join(' ')+(l.note?' Line '+l.note:''):photoWhere(r);
   const desc=p.cap?p.cap.split(/\s*\/\s*|\n/):[photoTarget(r,p)].filter(Boolean);
   return {item,where,desc};
@@ -2072,7 +2074,7 @@ function wireSheet(r){
   return sheet55(r,r.mat.name||'電線',rows);
 }
 function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
-  const item=(r.mat&&r.mat.use)||`${r.mat.name||'電線'}`,where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
+  const item=(r.mat&&r.mat.use)||withSys(r,`${r.mat.name||'電線'}`),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
   if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/)};if(!x)return null;
   const t=wireTag(r,p),st=wireStd(x),a=x.act||{};const i=WIRE_K.findIndex((k,ii)=>FR_ROWS[ii][1]===t);
   let desc;
@@ -2141,7 +2143,7 @@ function ductSheet(r){if(!(r.ducts||[]).length)return '';const v=x=>esc(x==null?
   return `<table style="margin-top:6px"><tr><th colspan="7">風管量測紀錄</th></tr><tr><th>項次</th><th>厚度編號</th><th>長度(cm)</th><th>寬度(cm)</th><th>高度(cm)</th><th>厚度(mm)</th><th>實測厚度(mm)</th></tr>
     ${r.ducts.map((x,n)=>{const j=ductJudge(x);return `<tr><td class="c">${n+1}</td><td class="c">${v(x.gauge)}</td><td class="c">${v(x.len)}</td><td class="c">${v(x.w)}</td><td class="c">${v(x.h)}</td><td class="c">${v(x.thk)}</td><td class="c">${v(x.meas)}${j===false?' ×':''}</td></tr>`}).join('')}</table>`}
 function ductPhotoText(r,p){const x=(r.ducts||[]).find(q=>q.id===p.ref);if(!x)return null;
-  const item=(r.mat&&r.mat.name)||'風管',where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
+  const item=withSys(r,(r.mat&&r.mat.name)||'風管'),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
   if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/)};
   return {item,where,desc:[`廠牌:${(r.mat&&r.mat.brand)||''}`,`厚度編號:${x.gauge||''}`,`尺寸:長${x.len||''}×寬${x.w||''}×高${x.h||''}cm`,`厚度:${x.thk||''}mm`,`實際量測:${x.meas?x.meas+'mm':''}`]}}
 const isPipeMat=r=>modeOf(r)==='mat'&&isPipeType(r.type);
@@ -2266,7 +2268,7 @@ function pipeSheet(r){
     <div class="dsub">表單編號：${isD||r.projectId==='p-nycuh-med2'?'10812-SB-':''}</div>
     <table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:8%"><col style="width:30%"><col style="width:14%"></colgroup>
       <tr><td class="k">工程名稱</td><td colspan="4">${v(p.name)}</td></tr>
-      <tr><td class="k">材料/設備名稱</td><td colspan="2">${v(name)}</td><td colspan="2" style="padding:0"><table style="width:100%;height:100%;border-collapse:collapse;margin:0"><tr><td class="k" style="border:0;border-right:1px solid #000;width:45%">檢查日期</td><td class="c" style="border:0;white-space:nowrap">${rocDate(r.date)}</td></tr></table></td></tr>
+      <tr><td class="k">材料/設備名稱</td><td colspan="2">${v(withSys(r,name))}</td><td colspan="2" style="padding:0"><table style="width:100%;height:100%;border-collapse:collapse;margin:0"><tr><td class="k" style="border:0;border-right:1px solid #000;width:45%">檢查日期</td><td class="c" style="border:0;white-space:nowrap">${rocDate(r.date)}</td></tr></table></td></tr>
       <tr><th>抽驗項目</th><th>抽驗標準</th><th>抽驗<br>數量</th><th>抽驗值</th><th>抽驗結果</th></tr>
       ${rows}
       <tr><td></td><td class="c">以下空白</td><td></td><td></td><td></td></tr>
@@ -2319,7 +2321,7 @@ function fitSheet(r){
     <div class="dsub">表單編號：${/^p-nycuh/.test(r.projectId)?'10812-SB-':''}</div>
     <table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:8%"><col style="width:30%"><col style="width:14%"></colgroup>
       <tr><td class="k">工程名稱</td><td colspan="4">${v(p.name)}</td></tr>
-      <tr><td class="k">材料/設備名稱</td><td colspan="2">${[...new Set((r.fittings||[]).map(x=>fitSiph(x)?'虹吸另件':'排水另件'))].join('、')||'另件'}</td><td colspan="2" style="padding:0"><table style="width:100%;height:100%;border-collapse:collapse;margin:0"><tr><td class="k" style="border:0;border-right:1px solid #000;width:45%">檢查日期</td><td class="c" style="border:0;white-space:nowrap">${rocDate(r.date)}</td></tr></table></td></tr>
+      <tr><td class="k">材料/設備名稱</td><td colspan="2">${v(withSys(r,[...new Set((r.fittings||[]).map(x=>fitSiph(x)?'虹吸另件':'排水另件'))].join('、')||'另件'))}</td><td colspan="2" style="padding:0"><table style="width:100%;height:100%;border-collapse:collapse;margin:0"><tr><td class="k" style="border:0;border-right:1px solid #000;width:45%">檢查日期</td><td class="c" style="border:0;white-space:nowrap">${rocDate(r.date)}</td></tr></table></td></tr>
       <tr><th>抽驗項目</th><th>抽驗標準</th><th>抽驗<br>數量</th><th>抽驗值</th><th>抽驗結果</th></tr>
       ${rows}<tr><td></td><td class="c">以下空白</td><td></td><td></td><td></td></tr>
       <tr><td class="k">說明</td><td colspan="4" class="small">1.『抽驗結果』為抽驗值與抽驗標準之比較，填寫『合格』、『不合格』。<br>2.抽驗不合格則登錄至「材料設備檢（試）驗管制總表」第○項進行追蹤改善</td></tr>
@@ -3885,7 +3887,7 @@ function viewHb(r){
 }
 function hbPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
-  const item='綜合消防栓箱(埋入式)查驗',where=hbLoc(f);
+  const item=withSys(r,'綜合消防栓箱(埋入式)')+'查驗',where=hbLoc(f);
   let desc=[];
   if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
   else if(x){
@@ -3987,7 +3989,7 @@ function sheet55(r,name,rows){
     <div class="dsub">表單編號：${/^p-nycuh/.test(r.projectId)?'10812-SB-':''}</div>
     <table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:8%"><col style="width:30%"><col style="width:14%"></colgroup>
       <tr><td class="k">工程名稱</td><td colspan="4">${v(p.name)}</td></tr>
-      <tr><td class="k">材料/設備名稱</td><td colspan="2">${v(name)}</td><td colspan="2" style="padding:0"><table style="width:100%;height:100%;border-collapse:collapse;margin:0"><tr><td class="k" style="border:0;border-right:1px solid #000;width:45%">檢查日期</td><td class="c" style="border:0;white-space:nowrap">${rocDate(r.date)}</td></tr></table></td></tr>
+      <tr><td class="k">材料/設備名稱</td><td colspan="2">${v(withSys(r,name))}</td><td colspan="2" style="padding:0"><table style="width:100%;height:100%;border-collapse:collapse;margin:0"><tr><td class="k" style="border:0;border-right:1px solid #000;width:45%">檢查日期</td><td class="c" style="border:0;white-space:nowrap">${rocDate(r.date)}</td></tr></table></td></tr>
       <tr><th>抽驗項目</th><th>抽驗標準</th><th>抽驗<br>數量</th><th>抽驗值</th><th>抽驗結果</th></tr>
       ${rows}<tr><td></td><td class="c">以下空白</td><td></td><td></td><td></td></tr>
       <tr><td class="k">說明</td><td colspan="4" class="small">1.『抽驗結果』為抽驗值與抽驗標準之比較，填寫『合格』、『不合格』。<br>2.抽驗不合格則登錄至「材料設備檢（試）驗管制總表」第○項進行追蹤改善</td></tr>
@@ -4011,7 +4013,7 @@ function hbSheet(r){
 }
 function hrvPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
-  const item='全熱交換器查驗',where=hrvLoc(f);
+  const item=withSys(r,'全熱交換器')+'查驗',where=hrvLoc(f);
   let desc=[];
   if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
   else if(x){const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};

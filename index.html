@@ -521,7 +521,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.02-11';
+const APP_VERSION='2026.12.03-01';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -1157,6 +1157,7 @@ function viewRec(id){
   if(r.kind==='wtest'){r.form.rows.forEach(x=>{if(!x.id)x.id=uid()});return viewTest(r)}
   if(r.kind==='gen'){r.form.rows.forEach(x=>{if(!x.id)x.id=uid()});return viewGen(r)}
   if(r.kind==='drain'){r.form.spaces.forEach(sp=>{if(!sp.id)sp.id=uid();sp.pipes.forEach(p=>{if(!p.id)p.id=uid()})});return viewDrain(r)}
+  (r.pipes||[]).forEach(x=>{if(x.print)x.print=x.print.replace(/鑫陽\s*CPD1350\s+/,'鑫陽 ')});   /* EMT 外觀打印拿掉 CPD1350（舊紀錄自動更正） */
   setTop(`${modeOf(r)==='mat'?'材料・'+typeName(r):c.name+'・'+t.name}<span class="sub">${esc(p?.name)}</span>`,backOf(r));
   const v=$('#view');
   v.innerHTML=`
@@ -2164,7 +2165,7 @@ const NOM_MM={'3/8':10,'1/2':13,'3/4':20,'1':25,'1-1/4':32,'1-1/2':40,'2':50,'2-
 const GI_MM={'1/2':15,'3/4':20,'1':25,'1-1/4':32,'1-1/2':40,'2':50,'2-1/2':65,'3':80,'3-1/2':90,'4':100,'5':125,'6':150,'8':200,'10':250,'12':300,'16':400};
 const giSpec=v=>v&&GI_MM[v]?`${GI_MM[v]}mm (${v}")`:(v?v+'"':'');
 const E_MM={'1/2':16,'3/4':20,'1':28,'1-1/4':35,'1-1/2':41,'2':52,'2-1/2':65,'3':80,'4':100,'5':125,'6':150,'8':200};
-function pvcPrint(type,row){if(type==='emt')return row.size?`鑫陽 CPD1350 CNS 2606 C4060 EMT ${row.size} x ${row.stdL||3.66}m 台正字第7750號 HT: P66901400 R74822`:'';   /* 比照現場 EMT 管身印字 */
+function pvcPrint(type,row){if(type==='emt')return row.size?`鑫陽 CNS 2606 C4060 EMT ${row.size} x ${row.stdL||3.66}m 台正字第7750號 HT: P66901400 R74822`:'';   /* 比照現場 EMT 管身印字 */
   if(type==='hdpe')return HD_PRINT[row.size]?`${row.size}*${HD_PRINT[row.size]} BD S12.5 SDR26 EN1519`:'';const mm=(type==='pvcE'?E_MM:/^gi/.test(type)?GI_MM:NOM_MM)[row.size];if(!mm)return '';const L=row.stdL||(['4','5','6','8','10','12'].includes(row.size)?5:4);
   if(type==='pvcB')return `南亞 CNS1298 1052 一般流體用(非自來水)PVC-U厚管VP(B) 20℃ 使用壓力0.75MPa R73045 ${mm}mm×${L}M`;
   if(type==='pvcA')return `南亞 CNS1298 1052 一般流體用(非自來水)PVC-U薄管VU(A) 20℃ 使用壓力0.75MPa R73045 ${mm}mm×${L}M`;
@@ -2334,7 +2335,7 @@ function renderPipeRows(){
   const r=cur,box=$('#pipeRows');if(!box)return;
   const S=PIPE_STD[stdKey(r)];r.pipes=r.pipes||[];
   const fb=PIPE_MAT[r.type]&&PIPE_MAT[r.type].brand;if(fb)r.pipes.forEach(x=>x.brand=fb);
-  const prEx=S.emt?'例：鑫陽 CPD1350 CNS 2606 C4060 EMT E31 x 3.66m 台正字第7750號 HT: P66901400 R74822':S.pvc?'例：南亞 CNS1298 1052 一般流體用(非自來水)PVC-U厚管VP(B) 20℃ 使用壓力0.75MPa R73045 100mm×5M':`例：高興昌 ${S.steel==='4626'?'CNS4626 STPG370 SCH40':'CNS6445 SGP'} 鍍鋅 4" 6M`;
+  const prEx=S.emt?'例：鑫陽 CNS 2606 C4060 EMT E31 x 3.66m 台正字第7750號 HT: P66901400 R74822':S.pvc?'例：南亞 CNS1298 1052 一般流體用(非自來水)PVC-U厚管VP(B) 20℃ 使用壓力0.75MPa R73045 100mm×5M':`例：高興昌 ${S.steel==='4626'?'CNS4626 STPG370 SCH40':'CNS6445 SGP'} 鍍鋅 4" 6M`;
   box.innerHTML=r.pipes.length?r.pipes.map((x,n)=>{const j=pipeJudge(x),S=PIPE_STD[rowKey(r,x)];
     const f=(k,ph)=>`<input type="text" inputmode="decimal" data-pk="${k}" data-pn="${n}" value="${esc(x[k])}" placeholder="${ph}">`;
     const fa=(k,ph,q)=>`<input type="text" inputmode="decimal" class="${j[q]===false?'bad':''}" data-pk="${k}" data-pn="${n}" value="${esc(x[k])}" placeholder="${ph}">`;

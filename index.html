@@ -3972,7 +3972,7 @@ function viewFpm(r){
 }
 function fpmSheet(r){const v=x=>esc(x==null?'':x),ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
   const rows=r.form.items.map(x=>{const st=x.std||{},ac=x.act||{};
-    return `<tr><td class="c">消防泵浦${x.no?'<br>認可編號:'+v(x.no):''}${x.serial?'<br>製造號碼:'+v(x.serial):''}</td><td class="small">${FPM_ROWS.map(([k,l])=>`${l}:${v(fpmU(k,st[k]))}`).join('<br>')}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${FPM_ROWS.map(([k,l])=>`${l}:${ul(fpmU(k,ac[k]))}`).join('<br>')}</td><td class="c"></td></tr>`}).join('');
+    return `<tr><td class="c">消防泵浦${x.no?'<br>認可編號:'+v(x.no):''}${x.serial?'<br>製造號碼:'+v(x.serial):''}</td><td class="small">${FPM_ROWS.map(([k,l])=>`${l}:${v(fpmU(k,st[k]))}`).join('<br>')}</td><td class="c">${v(x.qty||'1')}</td><td class="small">認可編號:${ul(x.no)}<br>製造號碼:${ul(x.serial)}<br>${FPM_ROWS.map(([k,l])=>`${l}:${ul(fpmU(k,ac[k]))}`).join('<br>')}</td><td class="c"></td></tr>`}).join('');
   return sheet55(r,'消防泵浦',rows)}
 function fpmPhotoText(r,p){const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item=withSys(r,'消防泵浦')+'材料進場查驗',where=fpmLoc(f);let desc=[];

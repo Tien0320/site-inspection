@@ -3988,7 +3988,11 @@ const HRV_TYPE={key:'hrv',name:'全熱交換器',code:'HX',hint:'風車組排風
 const HRV_E=[['type','型式'],['flow','風量'],['hp','馬力'],['esp','機外靜壓'],['outlet','排氣口尺寸'],['oa','外氣口尺寸'],['filter','外氣初級過濾網'],['box','箱體尺寸']];
 const HRV_S=[['type','型式'],['flow','風量'],['hp','馬力'],['esp','機外靜壓'],['ra','回風口尺寸'],['sa','送風口尺寸'],['filter','外氣初級過濾網'],['drain','冷凝管排水']];
 const HRV_STD={'THX-301':{mtype:'KJ0943SA',e:{type:'後傾式250C',flow:'1000 L/S',hp:'3ψ380V60HZ2.2KW4P',esp:'500Pa',outlet:'400mm*400mm',oa:'610mm*1200mm',filter:'1"*595mm*595mm*2片',box:'長:250寬:135高:1600cm'},
-  s:{type:'後傾式280C',flow:'1500 L/S',hp:'3ψ380V60HZ3.7KW4P',esp:'500Pa',ra:'1200mm*610mm',sa:'450mm*450mm',filter:'1"*595mm*595mm*2片',drain:'32A*2'}}};
+  s:{type:'後傾式280C',flow:'1500 L/S',hp:'3ψ380V60HZ3.7KW4P',esp:'500Pa',ra:'1200mm*610mm',sa:'450mm*450mm',filter:'1"*595mm*595mm*2片',drain:'32A*2'}},
+  'THX-403':{mtype:'KJ0613SA',e:{type:'後傾式200C',flow:'480 L/S',hp:'3ψ380V60HZ1.5KW4P',esp:'500Pa',outlet:'330mm*330mm',oa:'610mm*890mm',filter:'1"*595mm*595mm*1片；1"*595mm*290mm*1片',box:'長:255寬:110高:140cm'},
+    s:{type:'後傾式250C',flow:'1100 L/S',hp:'3ψ380V60HZ2.2KW4P',esp:'500Pa',ra:'895mm*305mm',sa:'400mm*400mm',filter:'1"*290mm*595mm*1片；1"*290mm*290mm*1片',drain:'32A*2'}},
+  'THX-601':{mtype:'KJ1613SA',e:{type:'後傾式400C',flow:'3150 L/S',hp:'3ψ380V60HZ5.5KW4P',esp:'500Pa',outlet:'600mm*600mm',oa:'810mm*1790mm',filter:'1"*390mm*595mm*6片',box:'長:310寬:200高:207cm'},
+    s:{type:'後傾式400C',flow:'2670 L/S',hp:'3ψ380V60HZ5.5KW4P',esp:'500Pa',ra:'1795mm*810mm',sa:'600mm*600mm',filter:'1"*390mm*595mm*6片',drain:'32A*2'}}};
 const newHrvItem=()=>({id:uid(),no:'',mtype:'',brand:'淩鎰',std:{e:{},s:{}},act:{e:{},s:{}}});
 const newHrvForm=()=>({floor:'',place:'',items:[newHrvItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
 const hrvLoc=f=>f.place||MAT_LOC;
@@ -4024,7 +4028,7 @@ function viewHrv(r){
   <section><p class="label">全熱交換器　共 <span class="num" id="hrvCount">${f.items.length}</span> 台</p>
     <div id="hrvits" class="spaces"></div>
     <button class="btn primary" id="addHrv" type="button" style="width:100%;margin-top:10px">＋ 新增一台</button>
-    <p class="muted" style="margin:6px 0 0">型號輸入 THX-301 會自動帶入機型與標準值（可修改）。</p></section>
+    <p class="muted" style="margin:6px 0 0">型號輸入 THX-301／THX-403／THX-601 會自動帶入機型與標準值（可修改）。</p></section>
   <section><p class="label">查驗結果</p>
     <div class="panel fields">
       ${fl('二、查驗結果',opts('result',[['ok','合格，符合圖說規範規定內容'],['ng','不合格']],'one',f.result),1)}
@@ -4106,7 +4110,7 @@ function hrvPhotoText(r,p){
 
 /* ---------- 二期・空調・全熱交換機安裝查驗（依現場查驗卡） ---------- */
 const HRVI_TYPE={key:'hrvi',name:'全熱交換機',code:'HXI',hint:'安裝固定・水平・定位'};
-const HRVI_MODELS={'THX-301':'KJ0943SA','THX-401':'KJ11633A'};
+const HRVI_MODELS={'THX-301':'KJ0943SA','THX-401':'KJ11633A','THX-403':'KJ0613SA','THX-601':'KJ1613SA'};
 const newHrviItem=()=>({id:uid(),model:'',mtype:'',brand:'淩鎰',mount:'',boltD:'1/2',boltA:'',galv:false,lv1:'',lv2:'',lv3:'',lv4:'',level:false,ewDir:'',ewD:'',ewA:'',nsDir:'',nsD:'',nsA:''});
 const newHrviForm=()=>({floor:'',place:'',items:[newHrviItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
 const hrviLoc=f=>[f.floor,f.place].filter(Boolean).join(' ');

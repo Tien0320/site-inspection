@@ -3993,12 +3993,22 @@ const HRV_STD={'THX-301':{mtype:'KJ0943SA',e:{type:'後傾式250C',flow:'1000 L/
     s:{type:'後傾式250C',flow:'1100 L/S',hp:'3ψ380V60HZ2.2KW4P',esp:'500Pa',ra:'895mm*305mm',sa:'400mm*400mm',filter:'1"*290mm*595mm*1片；1"*290mm*290mm*1片',drain:'32A*2'}},
   'THX-601':{mtype:'KJ1613SA',e:{type:'後傾式400C',flow:'3150 L/S',hp:'3ψ380V60HZ5.5KW4P',esp:'500Pa',outlet:'600mm*600mm',oa:'810mm*1790mm',filter:'1"*390mm*595mm*6片',box:'長:310寬:200高:207cm'},
     s:{type:'後傾式400C',flow:'2670 L/S',hp:'3ψ380V60HZ5.5KW4P',esp:'500Pa',ra:'1795mm*810mm',sa:'600mm*600mm',filter:'1"*390mm*595mm*6片',drain:'32A*2'}}};
+/* 全熱交換器實際值：只填數字時自動補單位 */
+const HRV_U={flow:'L/S',esp:'Pa',drain:'mm'};
+function hrvU(k,v){v=String(v==null?'':v).trim();if(!v)return v;
+  if(HRV_U[k]&&/^[\d.]+$/.test(v))return v+(k==='flow'?' ':'')+HRV_U[k];
+  const n=v.split(/\s*[xX×*＊]\s*/);const allNum=n.every(z=>/^[\d.]+$/.test(z));
+  if(allNum&&['outlet','oa','ra','sa'].includes(k)&&n.length===2)return `${n[0]}mm*${n[1]}mm`;
+  if(allNum&&k==='box'&&n.length===3)return `長:${n[0]}寬:${n[1]}高:${n[2]}cm`;
+  if(allNum&&k==='filter'&&n.length===4)return `${n[0]}"*${n[1]}mm*${n[2]}mm*${n[3]}片`;
+  return v}
+const HRV_PH={flow:'L/S',esp:'Pa',outlet:'mm×mm',oa:'mm×mm',ra:'mm×mm',sa:'mm×mm',box:'長×寬×高 cm',filter:'吋×mm×mm×片',drain:'mm'};
 const newHrvItem=()=>({id:uid(),no:'',mtype:'',brand:'淩鎰',std:{e:{},s:{}},act:{e:{},s:{}}});
 const newHrvForm=()=>({floor:'',place:'',items:[newHrvItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
 const hrvLoc=f=>f.place||MAT_LOC;
 function hrvItemHTML(i,x){
   const b=`items.${i}`;x.std=x.std||{e:{},s:{}};x.act=x.act||{e:{},s:{}};
-  const tbl=(g,rows,title)=>`<div class="fld wide"><span>${title}</span><div class="hrvt">${rows.map(([k,l])=>`<div class="hrvr"><b>${l}</b><label>標準值${inp(`${b}.std.${g}.${k}`,x.std[g][k],'')}</label><label>實際值${inp(`${b}.act.${g}.${k}`,x.act[g][k],'')}</label></div>`).join('')}</div></div>`;
+  const tbl=(g,rows,title)=>`<div class="fld wide"><span>${title}</span><div class="hrvt">${rows.map(([k,l])=>`<div class="hrvr"><b>${l}</b><label>標準值${inp(`${b}.std.${g}.${k}`,x.std[g][k],'')}</label><label>實際值${inp(`${b}.act.${g}.${k}`,x.act[g][k],HRV_PH[k]||'')}</label></div>`).join('')}</div></div>`;
   return `<div class="space">
     <div class="sphead"><span class="spno num">${i+1}</span>
       <label class="field grow"><span>型號</span><input type="text" data-path="${b}.no" value="${esc(x.no)}" list="hrvList" placeholder="例：THX-301"></label>
@@ -4082,7 +4092,7 @@ function sheet55(r,name,rows){
 function hrvSheet(r){
   const v=x=>esc(x==null?'':x),ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
   const rows=r.form.items.map(x=>{const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};
-    const one=(g,R,t)=>`<tr><td class="c">全熱交換器<br>${v(x.no)}${x.mtype?'<br>'+v(x.mtype):''}<br>(${t})</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${v(st[g][k])}`).join('<br>')}</td><td class="c">1</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${ul(ac[g][k])}`).join('<br>')}</td><td class="c"></td></tr>`;
+    const one=(g,R,t)=>`<tr><td class="c">全熱交換器<br>${v(x.no)}${x.mtype?'<br>'+v(x.mtype):''}<br>(${t})</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${v(st[g][k])}`).join('<br>')}</td><td class="c">1</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${ul(hrvU(k,ac[g][k]))}`).join('<br>')}</td><td class="c"></td></tr>`;
     return one('e',HRV_E,'排風')+one('s',HRV_S,'送風')}).join('');
   return sheet55(r,'全熱交換器',rows);
 }
@@ -4102,7 +4112,7 @@ function hrvPhotoText(r,p){
   else if(x){const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};
     desc.push(`型號:${x.no||''}${x.mtype?' 機型:'+x.mtype:''}`);
     if(x.brand)desc.push(`廠牌:${x.brand}`);
-    const ln=(g,rows,t)=>rows.forEach(([k,l])=>{if(st[g][k]||ac[g][k])desc.push(`${t}${l}:${st[g][k]||''} 實際:${ac[g][k]||''}`)});
+    const ln=(g,rows,t)=>rows.forEach(([k,l])=>{if(st[g][k]||ac[g][k])desc.push(`${t}${l}:${st[g][k]||''} 實際:${hrvU(k,ac[g][k])}`)});
     ln('e',HRV_E,'排風');ln('s',HRV_S,'送風');
   }
   return {item,where,desc};

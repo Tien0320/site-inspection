@@ -4009,11 +4009,13 @@ function hrvU(k,v){v=String(v==null?'':v).trim();if(!v)return v;
   if(allNum&&k==='filter'&&n.length===4)return `${n[0]}"*${n[1]}mm*${n[2]}mm*${n[3]}片`;
   return v}
 const HRV_PH={wsize:'長×寬×厚 mm',flow:'L/S',esp:'Pa',outlet:'mm×mm',oa:'mm×mm',ra:'mm×mm',sa:'mm×mm',box:'長×寬×高 cm',filter:'吋×mm×mm×片',drain:'mm'};
+/* 舊紀錄：型號有轉輪標準值而尚未帶入時自動補上 */
+function hrvFillW(x){const S=HRW_STD[(x.no||'').trim()];if(!S)return false;x.std=x.std||{e:{},s:{}};x.std.w=x.std.w||{};if(HRW_ROWS.some(([k])=>x.std.w[k]))return false;x.std.w={...S};return true}
 const newHrvItem=()=>({id:uid(),no:'',mtype:'',brand:'淩鎰',std:{e:{},s:{}},act:{e:{},s:{}}});
 const newHrvForm=()=>({floor:'',place:'',items:[newHrvItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
 const hrvLoc=f=>f.place||MAT_LOC;
 function hrvItemHTML(i,x){
-  const b=`items.${i}`;x.std=x.std||{e:{},s:{}};x.act=x.act||{e:{},s:{}};x.std.w=x.std.w||{};x.act.w=x.act.w||{};
+  const b=`items.${i}`;x.std=x.std||{e:{},s:{}};x.act=x.act||{e:{},s:{}};x.std.w=x.std.w||{};x.act.w=x.act.w||{};hrvFillW(x);
   const tbl=(g,rows,title)=>`<div class="fld wide"><span>${title}</span><div class="hrvt">${rows.map(([k,l])=>`<div class="hrvr"><b>${l}</b><label>標準值${inp(`${b}.std.${g}.${k}`,x.std[g][k],'')}</label>${HRV_MEAS.includes(k)?`<label>實測值${inp(`${b}.act.${g}.${k}`,typeof x.act[g][k]==='string'?x.act[g][k]:'',HRV_PH[k]||'')}</label>`:`<div class="opts" style="align-self:end">${chk(`${b}.act.${g}.${k}`,'符合',hrvOk(x.act[g][k]))}</div>`}</div>`).join('')}</div></div>`;
   return `<div class="space">
     <div class="sphead"><span class="spno num">${i+1}</span>
@@ -4030,7 +4032,7 @@ function hrvItemHTML(i,x){
     <div class="row sptools"><button class="btn small" type="button" data-hx="copy" data-i="${i}">複製此台</button><span class="grow"></span><button class="btn small danger" type="button" data-hx="del" data-i="${i}">刪除</button></div>
   </div>`;
 }
-function renderHrv(){const f=cur.form,box=$('#hrvits');if(!box)return;
+function renderHrv(){const f=cur.form,box=$('#hrvits');if(!box)return;if(f.items.some(x=>hrvFillW(x)))dirty();
   box.innerHTML=(f.items.length?f.items.map((x,i)=>hrvItemHTML(i,x)).join(''):'<div class="empty">尚無資料，按下方「新增一台」。</div>')+`<datalist id="hrvList">${Object.keys(HRV_STD).map(k=>`<option>${k}</option>`).join('')}</datalist>`;
   const c=$('#hrvCount');if(c)c.textContent=f.items.length}
 function viewHrv(r){
@@ -4100,7 +4102,7 @@ function sheet55(r,name,rows){
 }
 function hrvSheet(r){
   const cb=(on,l)=>`${on?'■':'□'}${l}`,v=x=>esc(x==null?'':x),ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
-  const rows=r.form.items.map(x=>{const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
+  const rows=r.form.items.map(x=>{hrvFillW(x);const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
     const one=(g,R,t)=>`<tr><td class="c">全熱交換器<br>${v(x.no)}${x.mtype?'<br>'+v(x.mtype):''}<br>(${t})</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${v(st[g][k])}`).join('<br>')}</td><td class="c">1</td><td class="small">${g==='e'?`${cb(x.brandOk===true,'廠牌:'+v(x.brand))}<br>`:''}${R.map(([k,l])=>HRV_MEAS.includes(k)?`${l}:${ul(hrvU(k,typeof ac[g][k]==='string'?ac[g][k]:''))}`:cb(hrvOk(ac[g][k]),`${l}:${v(st[g][k])}`)).join('<br>')}</td><td class="c"></td></tr>`;
     return one('e',HRV_E,'排風')+one('s',HRV_S,'送風')+(HRW_ROWS.some(([k])=>st.w[k]||ac.w[k])?one('w',HRW_ROWS,'全熱轉輪'):'')}).join('');
   return sheet55(r,'全熱交換器',rows);
@@ -4118,7 +4120,7 @@ function hrvPhotoText(r,p){
   const item=withSys(r,'全熱交換器')+'查驗',where=hrvLoc(f);
   let desc=[];
   if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
-  else if(x){const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
+  else if(x){hrvFillW(x);const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
     desc.push(`型號:${x.no||''}${x.mtype?' 機型:'+x.mtype:''}`);
     if(x.brand)desc.push(`廠牌:${x.brand}${x.brandOk?' ✔符合':''}`);
     const ln=(g,rows,t)=>rows.forEach(([k,l])=>{const a=ac[g][k];if(!st[g][k]&&!a)return;desc.push(HRV_MEAS.includes(k)?`${t}${l}:${st[g][k]||''} 實測:${hrvU(k,typeof a==='string'?a:'')}`:`${t}${l}:${st[g][k]||''}${hrvOk(a)?' ✔符合':''}`)});

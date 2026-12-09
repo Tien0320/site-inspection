@@ -4122,8 +4122,8 @@ function hrvPhotoText(r,p){
   if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
   else if(x){hrvFillW(x);const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
     desc.push(`型號:${x.no||''}${x.mtype?' 機型:'+x.mtype:''}`);
-    if(x.brand)desc.push(`廠牌:${x.brand}${x.brandOk?' ✔符合':''}`);
-    const ln=(g,rows,t)=>rows.forEach(([k,l])=>{const a=ac[g][k];if(!st[g][k]&&!a)return;desc.push(HRV_MEAS.includes(k)?`${t}${l}:${st[g][k]||''} 實測:${hrvU(k,typeof a==='string'?a:'')}`:`${t}${l}:${st[g][k]||''}${hrvOk(a)?' ✔符合':''}`)});
+    if(x.brand)desc.push(`廠牌:${x.brand}`);
+    const ln=(g,rows,t)=>rows.forEach(([k,l])=>{const a=ac[g][k];if(!st[g][k]&&!a)return;desc.push(HRV_MEAS.includes(k)?`${t}${l}:${st[g][k]||''} 實測:${hrvU(k,typeof a==='string'?a:'')}`:`${t}${l}:${st[g][k]||''}`)});
     ln('e',HRV_E,'排風');ln('s',HRV_S,'送風');ln('w',HRW_ROWS,'');
   }
   return {item,where,desc};
@@ -4358,8 +4358,8 @@ function hrwPhotoText(r,p){
   if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
   else if(x){const st=x.std||{},ac=x.act||{};
     desc.push(`型號:${x.model||''}${x.mtype?' 機型:'+x.mtype:''}`);
-    if(x.brand)desc.push(`廠牌:${x.brand}${x.brandOk?' ✔符合':''}`);
-    HRW_ROWS.forEach(([k,l])=>{const a=ac[k];if(!st[k]&&!a)return;desc.push(HRW_MEAS.includes(k)?`${l}:${st[k]||''} 實測:${hrwU(k,typeof a==='string'?a:'')}`:`${l}:${st[k]||''}${a===true?' ✔符合':''}`)})}
+    if(x.brand)desc.push(`廠牌:${x.brand}`);
+    HRW_ROWS.forEach(([k,l])=>{const a=ac[k];if(!st[k]&&!a)return;desc.push(HRW_MEAS.includes(k)?`${l}:${st[k]||''} 實測:${hrwU(k,typeof a==='string'?a:'')}`:`${l}:${st[k]||''}`)})}
   return {item,where,desc}}
 
 /* ---------- 依部位：樓板／柱牆 → 再分系統 ---------- */

@@ -551,7 +551,7 @@ const PLUMB_TYPES = [
   {key:'test', name:'試水',   code:'T', hint:'壓力／滿水試驗'}
 ];
 const BEAM_TYPES = [{key:'sleeve', name:'穿樑', code:'', hint:'穿樑套管・澆置混凝土前'},{key:'wall', name:'穿牆', code:'W', hint:'穿牆套管・澆置混凝土前'}];
-const typesOf = ck => ck==='plumb' ? PLUMB_TYPES : ck==='beam' ? BEAM_TYPES : ck==='elec' ? [...TYPES,GEN_TYPE] : ck==='fire' ? [...TYPES,PUMP_TYPE] : ck==='hvac' ? [...TYPES,...(curProj==='p-nycuh-med2'?[HRVI_TYPE,HRW_TYPE]:[])] : TYPES;
+const typesOf = ck => ck==='plumb' ? PLUMB_TYPES : ck==='beam' ? BEAM_TYPES : ck==='elec' ? [...TYPES,GEN_TYPE] : ck==='fire' ? [...TYPES,PUMP_TYPE] : ck==='hvac' ? [...TYPES,...(curProj==='p-nycuh-med2'?[HRVI_TYPE]:[])] : TYPES;
 const typN = (ck,tk) => typesOf(ck).find(t=>t.key===tk) || (tk==='hydrant'?HB_TYPE:tk==='hrv'?HRV_TYPE:tk==='hrvi'?HRVI_TYPE:tk==='hrw'?HRW_TYPE:null) || typ(tk);
 const MODES = [
   {key:'work', name:'施工查驗', code:'',  hint:'現場施工品質'},
@@ -3998,21 +3998,22 @@ const HRV_STD={'THX-301':{mtype:'KJ0943SA',e:{type:'後傾式250C',flow:'1000 L/
     s:{type:'後傾式400C',flow:'2670 L/S',hp:'3ψ380V60HZ5.5KW4P',esp:'500Pa',ra:'1795mm*810mm',sa:'600mm*600mm',filter:'1"*390mm*595mm*6片',drain:'32A*2'}}};
 /* 全熱交換器實際值：只填數字時自動補單位 */
 const HRV_U={flow:'L/S',esp:'Pa',drain:'mm'};
-const HRV_MEAS=['outlet','oa','ra','sa','box','filter','drain']; // 需量測填數字，其餘勾選確認
+const HRV_MEAS=['outlet','oa','ra','sa','box','filter','drain','wsize']; // 需量測填數字，其餘勾選確認
 const hrvOk=v=>v===true;
 function hrvU(k,v){v=String(v==null?'':v).trim();if(!v)return v;
   if(HRV_U[k]&&/^[\d.]+$/.test(v))return v+(k==='flow'?' ':'')+HRV_U[k];
   const n=v.split(/\s*[xX×*＊]\s*/);const allNum=n.every(z=>/^[\d.]+$/.test(z));
   if(allNum&&['outlet','oa','ra','sa'].includes(k)&&n.length===2)return `${n[0]}mm*${n[1]}mm`;
+  if(allNum&&k==='wsize'&&n.length===3)return `${n[0]}mm*${n[1]}mm*${n[2]}mm`;
   if(allNum&&k==='box'&&n.length===3)return `長:${n[0]}寬:${n[1]}高:${n[2]}cm`;
   if(allNum&&k==='filter'&&n.length===4)return `${n[0]}"*${n[1]}mm*${n[2]}mm*${n[3]}片`;
   return v}
-const HRV_PH={flow:'L/S',esp:'Pa',outlet:'mm×mm',oa:'mm×mm',ra:'mm×mm',sa:'mm×mm',box:'長×寬×高 cm',filter:'吋×mm×mm×片',drain:'mm'};
+const HRV_PH={wsize:'長×寬×厚 mm',flow:'L/S',esp:'Pa',outlet:'mm×mm',oa:'mm×mm',ra:'mm×mm',sa:'mm×mm',box:'長×寬×高 cm',filter:'吋×mm×mm×片',drain:'mm'};
 const newHrvItem=()=>({id:uid(),no:'',mtype:'',brand:'淩鎰',std:{e:{},s:{}},act:{e:{},s:{}}});
 const newHrvForm=()=>({floor:'',place:'',items:[newHrvItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
 const hrvLoc=f=>f.place||MAT_LOC;
 function hrvItemHTML(i,x){
-  const b=`items.${i}`;x.std=x.std||{e:{},s:{}};x.act=x.act||{e:{},s:{}};
+  const b=`items.${i}`;x.std=x.std||{e:{},s:{}};x.act=x.act||{e:{},s:{}};x.std.w=x.std.w||{};x.act.w=x.act.w||{};
   const tbl=(g,rows,title)=>`<div class="fld wide"><span>${title}</span><div class="hrvt">${rows.map(([k,l])=>`<div class="hrvr"><b>${l}</b><label>標準值${inp(`${b}.std.${g}.${k}`,x.std[g][k],'')}</label>${HRV_MEAS.includes(k)?`<label>實測值${inp(`${b}.act.${g}.${k}`,typeof x.act[g][k]==='string'?x.act[g][k]:'',HRV_PH[k]||'')}</label>`:`<div class="opts" style="align-self:end">${chk(`${b}.act.${g}.${k}`,'符合',hrvOk(x.act[g][k]))}</div>`}</div>`).join('')}</div></div>`;
   return `<div class="space">
     <div class="sphead"><span class="spno num">${i+1}</span>
@@ -4023,6 +4024,7 @@ function hrvItemHTML(i,x){
       <div class="fld"><span>廠牌確認</span><div class="opts">${chk(b+'.brandOk','符合',x.brandOk===true)}</div></div>
       ${tbl('e',HRV_E,'風車組（排風）')}
       ${tbl('s',HRV_S,'風車組（送風）')}
+      ${tbl('w',HRW_ROWS,'全熱轉輪')}
       <div class="fld wide"><span>此台照片</span>${phStrip(x.id)}</div>
     </div>
     <div class="row sptools"><button class="btn small" type="button" data-hx="copy" data-i="${i}">複製此台</button><span class="grow"></span><button class="btn small danger" type="button" data-hx="del" data-i="${i}">刪除</button></div>
@@ -4063,7 +4065,7 @@ function viewHrv(r){
   $('#f_date').oninput=e=>{r.date=e.target.value;dirty()};
   v.oninput=e=>{const el=e.target;if(!el.dataset.path||el.type==='file')return;setP(f,el.dataset.path,el.value);const path=el.dataset.path;
     if(path==='floor'||path==='place'){r.location=hrvLoc(f);$('#locView').textContent=r.location}
-    const m=path.match(/^items\.(\d+)\.no$/);if(m){const x=f.items[+m[1]],S=HRV_STD[el.value.trim()];if(S){x.mtype=S.mtype;x.std={e:{...S.e},s:{...S.s}};const y=scrollY;renderHrv();scrollTo(0,y);toast(`已帶入 ${el.value.trim()} 標準值`)}}
+    const m=path.match(/^items\.(\d+)\.no$/);if(m){const x=f.items[+m[1]],S=HRV_STD[el.value.trim()];if(S){x.mtype=S.mtype;x.std={e:{...S.e},s:{...S.s},w:{...(S.w||HRW_STD[el.value.trim()]||{})}};const y=scrollY;renderHrv();scrollTo(0,y);toast(`已帶入 ${el.value.trim()} 標準值`)}}
     dirty()};
   v.onclick=e=>{
     const b=e.target.closest('.opt');
@@ -4098,9 +4100,9 @@ function sheet55(r,name,rows){
 }
 function hrvSheet(r){
   const cb=(on,l)=>`${on?'■':'□'}${l}`,v=x=>esc(x==null?'':x),ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
-  const rows=r.form.items.map(x=>{const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};
+  const rows=r.form.items.map(x=>{const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
     const one=(g,R,t)=>`<tr><td class="c">全熱交換器<br>${v(x.no)}${x.mtype?'<br>'+v(x.mtype):''}<br>(${t})</td><td class="small">${g==='e'?`廠牌:${v(x.brand)}<br>`:''}${R.map(([k,l])=>`${l}:${v(st[g][k])}`).join('<br>')}</td><td class="c">1</td><td class="small">${g==='e'?`${cb(x.brandOk===true,'廠牌:'+v(x.brand))}<br>`:''}${R.map(([k,l])=>HRV_MEAS.includes(k)?`${l}:${ul(hrvU(k,typeof ac[g][k]==='string'?ac[g][k]:''))}`:cb(hrvOk(ac[g][k]),`${l}:${v(st[g][k])}`)).join('<br>')}</td><td class="c"></td></tr>`;
-    return one('e',HRV_E,'排風')+one('s',HRV_S,'送風')}).join('');
+    return one('e',HRV_E,'排風')+one('s',HRV_S,'送風')+(HRW_ROWS.some(([k])=>st.w[k]||ac.w[k])?one('w',HRW_ROWS,'全熱轉輪'):'')}).join('');
   return sheet55(r,'全熱交換器',rows);
 }
 function hbSheet(r){
@@ -4116,11 +4118,11 @@ function hrvPhotoText(r,p){
   const item=withSys(r,'全熱交換器')+'查驗',where=hrvLoc(f);
   let desc=[];
   if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
-  else if(x){const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};
+  else if(x){const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
     desc.push(`型號:${x.no||''}${x.mtype?' 機型:'+x.mtype:''}`);
     if(x.brand)desc.push(`廠牌:${x.brand}${x.brandOk?' ✔符合':''}`);
     const ln=(g,rows,t)=>rows.forEach(([k,l])=>{const a=ac[g][k];if(!st[g][k]&&!a)return;desc.push(HRV_MEAS.includes(k)?`${t}${l}:${st[g][k]||''} 實測:${hrvU(k,typeof a==='string'?a:'')}`:`${t}${l}:${st[g][k]||''}${hrvOk(a)?' ✔符合':''}`)});
-    ln('e',HRV_E,'排風');ln('s',HRV_S,'送風');
+    ln('e',HRV_E,'排風');ln('s',HRV_S,'送風');ln('w',HRW_ROWS,'');
   }
   return {item,where,desc};
 }

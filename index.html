@@ -4261,7 +4261,8 @@ function hrviPhotoText(r,p){
 const HRW_TYPE={key:'hrw',name:'全熱轉輪',code:'HXW',hint:'轉輪型號・尺寸・驅動馬達'};
 const HRW_ROWS=[['wmodel','轉輪型號'],['wsize','轉輪尺寸'],['meff','馬達效率'],['mbrand','馬達廠牌'],['mkw','驅動馬達'],['door','維修門拆卸']];
 const HRW_MEAS=['wsize'];
-const HRW_STD={'THX-301':{wmodel:'HRT-908',wsize:'1000*1000*300',meff:'IE3',mbrand:'東元',mkw:'0.04KW',door:'機箱底版拆卸'}};
+const HRW_STD={'THX-301':{wmodel:'HRT-908',wsize:'1000*1000*300',meff:'IE3',mbrand:'東元',mkw:'0.04KW',door:'機箱底版拆卸'},
+  'THX-403':{wmodel:'HRT-808',wsize:'900*900*300',meff:'IE3',mbrand:'東元',mkw:'0.04KW',door:'機箱底版拆卸'}};
 const hrwU=(k,v)=>{v=String(v==null?'':v).trim();const n=v.split(/\s*[xX×*＊]\s*/);return k==='wsize'&&n.length===3&&n.every(z=>/^[\d.]+$/.test(z))?`${n[0]}*${n[1]}*${n[2]}`:v};
 const newHrwItem=()=>({id:uid(),model:'',mtype:'',brand:'淩鎰',brandOk:false,std:{},act:{}});
 const newHrwForm=()=>({floor:'',place:'',items:[newHrwItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});

@@ -4131,7 +4131,7 @@ function hrvPhotoText(r,p){
 
 /* ---------- 二期・空調・全熱交換機安裝查驗（依現場查驗卡） ---------- */
 const HRVI_TYPE={key:'hrvi',name:'全熱交換機',code:'HXI',hint:'安裝固定・水平・定位'};
-const HRVI_MODELS={'THX-301':'KJ0943SA','THX-401':'KJ11633A','THX-403':'KJ0613SA','THX-601':'KJ1613SA'};
+const HRVI_MODELS={'THX-301':'KJ0943SA','THX-401':'KJ11633A','THX-403':'KJ0613SA','THX-501':'KJ16135A','THX-601':'KJ1613SA'};
 const newHrviItem=()=>({id:uid(),model:'',mtype:'',brand:'淩鎰',mount:'',boltD:'1/2',boltA:'',galv:false,lv1:'',lv2:'',lv3:'',lv4:'',level:false,ewDir:'',ewD:'',ewA:'',nsDir:'',nsD:'',nsA:''});
 const newHrviForm=()=>({floor:'',place:'',items:[newHrviItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
 const hrviLoc=f=>[f.floor,f.place].filter(Boolean).join(' ');

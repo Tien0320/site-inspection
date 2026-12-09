@@ -1423,7 +1423,7 @@ function slabPhotoText(r,p){
   const item=`${sys||''}系統配管施工查驗`;
   const where=`${f.floor||''}${f.part||''}${x&&posOf(x)?'Line '+posOf(x):''}`;
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){
     desc.push(`${sys}${equipName(x)} PVC配管(編號${(printSys?f.items.filter(q=>q.sys===printSys):f.items).indexOf(x)+1})`);
     if(x.e1302)desc.push('南亞CNS 1302 PVC管 E管');
@@ -1447,7 +1447,7 @@ function sleevePhotoText(r,p){
   const strip=v=>String(v||'').replace(/^[øØ∅]\s*/,'');
   const item=`${sys}系統${L}安裝查驗`,where=`${f.floor||''}${f.part||''}${x&&posOf(x)?'Line '+posOf(x):''}`;
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){
     desc.push(`${sys}系統預留${x.shape==='方孔'?'方孔':'套管'}(編號${i+1})`);
     if(x.note)desc.push(x.note);
@@ -1466,7 +1466,7 @@ function dfPhotoText(r,p){
   const strip=v=>String(v||'').replace(/^[øØ∅]\s*/,'');
   const item='污廢水管樓板接頭定位安裝查驗',where=`${f.floor||''}${x?dfFace(f):''}${x&&posOf(x)?'Line '+posOf(x):''}`;
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){
     desc.push(`排水系統 ${dfName(x)}樓板接頭安裝(編號${i+1})`);
     if(x.sizeD||x.sizeA)desc.push(`設計管徑:∅${inchOf(x.sizeD)} 實際管徑:∅${inchOf(x.sizeA)}`);
@@ -1486,7 +1486,7 @@ function drainPhotoText(r,p){
   const f=r.form,item='污廢水管吊管施工查驗';let sp=null,pp=null,pn=0;
   for(const s_ of f.spaces||[]){const i=(s_.pipes||[]).findIndex(x=>x.id===p.ref);if(i>=0){sp=s_;pp=s_.pipes[i];pn=pipeNo(s_,i);break}}
   const where=[drainLoc(f),sp?spName(sp):'',sp&&sp.pos?sp.pos:''].filter(Boolean).join(' ');
-  if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/)};
+  if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/)};
   if(!pp)return {item,where,desc:[]};
   const sz=(d,a,brand)=>[d?`設計:Ø${inchOf(d)}`:'',a?`實測:${[...(brand||[]),'Ø'+inchOf(a)].join(' ')}`:''].filter(Boolean).join(' ');
   const d=[];
@@ -1519,7 +1519,7 @@ function genPhotoText(r,p){
   const l=r.loc||{};
   const item=modeOf(r)==='mat'?`${withSys(r,typeName(r))}材料進場查驗`:r.kind==='wtest'?'給排水管壓力試驗':r.kind==='drain'?'污廢水管吊管施工查驗':`${cat(r.cat).name}設備配管施工查驗`;
   const where=r.kind==='drain'?drainLoc(r.form):r.loc?[l.floor,l.room,l.part,l.space].filter(Boolean).join(' ')+(l.note?' Line '+l.note:''):photoWhere(r);
-  const desc=p.cap?p.cap.split(/\s*\/\s*|\n/):[photoTarget(r,p)].filter(Boolean);
+  const desc=p.cap?p.cap.split(/\s+\/\s+|\n/):[photoTarget(r,p)].filter(Boolean);
   return {item,where,desc};
 }
 function slabPhotoPages(r){
@@ -1561,7 +1561,7 @@ function testPhotoText(r,p){
   let ar=[];if(row){testRowFix(row);ar=uniq(row.gs.map(g=>[g.space,(g.area||'').replace(/\s*\/\s*/,' Line ')].filter(Boolean).join(' ')))}
   const fm=(l.floor||'').match(/^(.*?)(\(.+\))$/),where=fm?[fm[1],locPartTxt(l)+fm[2],ar.join('、')].filter(Boolean).join(' '):[l.floor,locPartTxt(l),ar.join('、')].filter(Boolean).join(' ');
   const k=row?rowStd(f,row):stdsOf(f)[0],note=STD_NOTE[k]||'';
-  if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/),note};
+  if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/),note};
   if(!row)return {item,where,desc:[],note};
   const t=testPhTag(r,p),j=testJudge(f,row),title=k==='drain'?`${testSysName(row)}排水滿水持壓試驗`:k==='press'?'給水管持壓試驗':testC(k).name;
   const list=row.gs.map(g=>[g.space,gName(g)].filter(Boolean).join(' ')).filter(Boolean);
@@ -2089,7 +2089,7 @@ function wireSheet(r){
 }
 function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
   const item=(r.mat&&r.mat.use)||withSys(r,`${r.mat.name||'電線'}`),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
-  if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/)};if(!x)return null;
+  if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/)};if(!x)return null;
   const t=wireTag(r,p),st=wireStd(x),a=x.act||{};const i=WIRE_K.findIndex((k,ii)=>FR_ROWS[ii][1]===t);
   let desc;
   if(i>=0)desc=[`設計值${t}: ${st[i]==null?'':fx1(st[i])+'mm'}`,`實際量測:${a[WIRE_K[i]]?a[WIRE_K[i]]+'mm':''}`];
@@ -2158,7 +2158,7 @@ function ductSheet(r){if(!(r.ducts||[]).length)return '';const v=x=>esc(x==null?
     ${r.ducts.map((x,n)=>{const j=ductJudge(x);return `<tr><td class="c">${n+1}</td><td class="c">${v(x.gauge)}</td><td class="c">${v(x.len)}</td><td class="c">${v(x.w)}</td><td class="c">${v(x.h)}</td><td class="c">${v(x.thk)}</td><td class="c">${v(x.meas)}${j===false?' ×':''}</td></tr>`}).join('')}</table>`}
 function ductPhotoText(r,p){const x=(r.ducts||[]).find(q=>q.id===p.ref);if(!x)return null;
   const item=withSys(r,(r.mat&&r.mat.name)||'風管'),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
-  if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/)};
+  if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/)};
   return {item,where,desc:[`廠牌:${(r.mat&&r.mat.brand)||''}`,`厚度編號:${x.gauge||''}`,`尺寸:長${x.len||''}×寬${x.w||''}×高${x.h||''}cm`,`厚度:${x.thk||''}mm`,`實際量測:${x.meas?x.meas+'mm':''}`]}}
 const isPipeMat=r=>modeOf(r)==='mat'&&isPipeType(r.type);
 const newPipeRow=type=>({id:uid(),sub:type,brand:PIPE_STD[type]&&PIPE_STD[type].pvc?'南亞':PIPE_STD[type]&&PIPE_STD[type].steel?'高興昌':'',print:'',size:'',color:'',stdOD:'',odTol:'',stdT:'',tPlus:'',tMinus:'',stdL:'',od:'',t:'',len:'',qty:''});
@@ -2227,7 +2227,7 @@ const mz=(v,u)=>` 實測:${v?v+u:''}`;
 function pipePhotoText(r,p){
   if(r.fitting){const x=(r.fittings||[]).find(q=>q.id===p.ref),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
     const item=(r.mat&&r.mat.use)||(x&&fitSiph(x)?'虹吸排水系統用另件':'排水系統用另件');
-    if(p.cap)return {item,where,desc:p.cap.split(/\s*\/\s*|\n/).map(l=>l.replace(/^(實際量測:)(.+)$/,(m,a,b)=>a+fmU(b)))};if(!x)return {item,where,desc:[]};
+    if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/).map(l=>l.replace(/^(實際量測:)(.+)$/,(m,a,b)=>a+fmU(b)))};if(!x)return {item,where,desc:[]};
     const t=fitTag(r,p),spec=fitSiph(x)?(x.size||''):psi(x.size),std=fitStd(x);let desc;
     if(t==='實測')desc=fitSiph(x)?[`設計值:${spec}`,`實際量測:${fmU(x.meas)}`]:[`設計值:管徑${spec}`,`實際量測:${fmU(x.meas)}`];
     else if(t==='外觀打印')desc=[...(x.mark?['外觀打印:',x.mark]:[])];
@@ -2235,7 +2235,7 @@ function pipePhotoText(r,p){
     return {item,where,desc:desc.filter(v=>v!=='')}}
   const x=(r.pipes||[]).find(q=>q.id===p.ref),G=r.type==='gi',item=G?giItem(r):pipeUse(r),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x&&G){const t=phTag(r,p),k=rowKey(r,x);
     if(t==='外徑')desc=[`設計值:外徑:${odTxt(x)}`,`實際量測:${x.od?x.od+'mm':''}`];
     else if(t==='厚度')desc=[`設計值:壁厚:${thkTxt(x)}`,`實際量測:${x.t?x.t+'mm':''}`];
@@ -3666,7 +3666,7 @@ function wpPhotoText(r,p){
   const f=wpNorm(r.form),i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item='給排水預埋管配管查驗',where=`${f.floor||''}${f.part||''}${x&&posOf(x)?' Line '+posOf(x):''}`;
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){
     desc.push(`${x.space?x.space+' ':''}${wpName(x)}${['雨排','ACP'].includes(x.name)?'排水':(x.water||[]).join('、')||'給水管'}預埋(編號${i+1})`);
     if((x.spec||[]).length||x.size)desc.push(`採用${(x.spec||[]).join(' ')}${x.size?' 管徑'+x.size:''}`);
@@ -3798,7 +3798,7 @@ function pumpPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item='消防泵浦定位查驗',where=pumpLoc(f);
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){
     desc.push(`${x.pump||'泵浦'}${x.no?' '+x.no:''}(編號${i+1})`);
     if(x.pump)desc.push(`型號:${pumpModel(x)}`);
@@ -3903,7 +3903,7 @@ function hbPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item=withSys(r,'綜合消防栓箱(埋入式)')+'查驗',where=hbLoc(f);
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){
     desc.push(`綜合消防栓箱(編號${i+1})`);
     if(x.brand)desc.push(`廠牌:${x.brand}`);
@@ -3982,7 +3982,7 @@ function fpmSheet(r){const v=x=>esc(x==null?'':x),ul=x=>`<span class="ul">${x?v(
   return sheet55(r,'消防泵浦',rows)}
 function fpmPhotoText(r,p){const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item=withSys(r,'消防泵浦')+'材料進場查驗',where=fpmLoc(f);let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){const st=x.std||{},ac=x.act||{};if(x.no)desc.push(`認可編號:${x.no}`);if(x.serial)desc.push(`製造號碼:${x.serial}`);
     FPM_ROWS.forEach(([k,l])=>{if(st[k]||ac[k])desc.push(`${l}:${fpmU(k,st[k])}${ac[k]?' 實際:'+fpmU(k,ac[k]):''}`)})}
   return {item,where,desc}}
@@ -4119,7 +4119,7 @@ function hrvPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item=withSys(r,'全熱交換器')+'查驗',where=hrvLoc(f);
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){hrvFillW(x);const st=x.std||{e:{},s:{}},ac=x.act||{e:{},s:{}};st.w=st.w||{};ac.w=ac.w||{};
     desc.push(`型號:${x.no||''}${x.mtype?' 機型:'+x.mtype:''}`);
     if(x.brand)desc.push(`廠牌:${x.brand}`);
@@ -4244,7 +4244,7 @@ function hrviPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item='全熱交換機安裝查驗',where=hrviLoc(f);
   let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){
     desc.push(`全熱交換器 型式:${x.model||''}${x.mtype?' 機型:'+x.mtype:''}(編號${i+1})`);
     if(x.brand)desc.push(`廠牌:${x.brand}`);
@@ -4357,7 +4357,7 @@ function hrwSheet(r){
 function hrwPhotoText(r,p){
   const f=r.form,i=f.items.findIndex(q=>q.id===p.ref),x=f.items[i];
   const item='全熱轉輪查驗',where=hrviLoc(f);let desc=[];
-  if(p.cap)desc=p.cap.split(/\s*\/\s*|\n/);
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){const st=x.std||{},ac=x.act||{};
     desc.push(`型號:${x.model||''}${x.mtype?' 機型:'+x.mtype:''}`);
     if(x.brand)desc.push(`廠牌:${x.brand}`);

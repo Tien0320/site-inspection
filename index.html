@@ -4420,19 +4420,15 @@ function viewGset(r){
   saveBar(r);
 }
 function gsetSheet(r){
-  const f=r.form,p=proj(r.projectId)||{},cb=(on,l)=>`${on?'■':'□'}${l}`,v=x=>esc(x==null?'':x),u=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
-  const [y,m,d]=(r.date||'').split('-');const dt=r.date?`${+y-1911} 年 ${+m} 月 ${+d} 日`:'　　年　　月　　日';
-  const sec=S=>`<tr><td colspan="2" class="gsh">查驗內容：${v(f.title)}　${cb(f.ok[S.k]===true,S.t)}</td></tr>
-    <tr><td class="gsl">${S.rows.map(row=>{const [k,l]=row,sv=f.std[S.k][k];return sv?`${v(l.replace(/^[a-zI]\./,''))}:${v(sv)}`:''}).filter(Boolean).join('<br>')}</td>
-    <td class="gsl">${S.rows.map(row=>{const [k,l]=row,a=f.act[S.k][k],sv=f.std[S.k][k];return gsMeas(row)?`　${v(l.replace(/^[a-zI]\./,'').replace(/ 現場確認$/,''))} ${row[3]==='現場確認'?'現場確認':'實測'}:${u(gsDim(typeof a==='string'?a:''))}`:cb(a===true,`${v(l.replace(/^[a-zI]\./,''))}:${v(sv)}`)}).join('<br>')}</td></tr>`;
-  return `<div class="sheet gsheet"><h3>監造材料(設備)進場查驗</h3>
-    <table><colgroup><col style="width:50%"><col style="width:50%"></colgroup>
-      <tr><td>工程名稱：${v(p.name)}</td><td>查驗日期：${dt}</td></tr>
-      <tr><td>監造單位：${v(p.sup)}</td><td>${cb(f.kind==='檢驗停留點','檢驗停留點')}　${cb(f.kind==='隨機抽查','隨機抽查')}</td></tr>
-      <tr><td>施工單位：${v(p.con)}</td><td>存放位置：${v(f.place||MAT_LOC)}</td></tr>
-      ${GSET_SECS.map(sec).join('')}
-      ${f.remark?`<tr><td colspan="2">備註：${v(f.remark).replace(/\n/g,'<br>')}</td></tr>`:''}
-    </table><div class="dsign"><div>監造：</div><div>查驗人員：</div></div></div>`;
+  const f=r.form,cb=(on,l)=>`${on?'■':'□'}${l}`,v=x=>esc(x==null?'':x),u=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
+  const lab=l=>v(String(l).replace(/^[a-zI]\./,'')),SN={unit:['製造號碼','sn'],eng:['引擎號碼','esn'],alt:['製造號碼','sn']};
+  const rows=GSET_SECS.map(S=>{
+    const std=S.rows.map(row=>{const [k,l]=row,sv=f.std[S.k][k];return sv?`${lab(l)}:${v(sv)}`:''}).filter(Boolean).join('<br>');
+    const act=S.rows.map(row=>{const [k,l]=row,a=f.act[S.k][k],sv=f.std[S.k][k];
+      return gsMeas(row)?`${lab(String(l).replace(/ 現場確認$/,''))} ${row[3]==='現場確認'?'現場確認':'實測'}:${u(gsDim(typeof a==='string'?a:''))}`:cb(a===true,`${lab(l)}:${v(sv)}`)}).join('<br>');
+    const s=SN[S.k],sv=s?f.std[S.k][s[1]]:'';
+    return `<tr><td class="c">${v(S.t.replace(/確認$/,''))}${sv?`<br>${s[0]}:<br>${v(sv)}`:''}</td><td class="small">${std}</td><td class="c">1</td><td class="small">${act}</td><td class="c"></td></tr>`}).join('');
+  return sheet55(r,f.title||'300 kW 柴油引擎發電機組設備',rows);
 }
 function gsetPhotoText(r,p){const f=r.form,k=String(p.ref||'').replace(r.id+'-',''),S=GSET_SECS.find(z=>z.k===k);
   const item=`${f.title||'發電機'} 材料進場查驗`,where=f.place||MAT_LOC;

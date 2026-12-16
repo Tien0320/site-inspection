@@ -409,6 +409,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 .psheet{font-size:10pt}.psheet h3{margin-bottom:6px}.psheet .dsub{font-size:11pt;margin:2px 0 4px;text-align:right}.psheet .ul{display:inline-block;min-width:3.5em;border-bottom:1px solid #000;text-align:center}.psheet .pfoot{text-align:right;margin-top:8mm;font-size:10pt}
 .dsheet .dsub{font-size:11pt;padding-left:3em;margin:2px 0}
 .dsheet .dsub+table{margin-top:4px}
+.gsheet table td{border:1px solid #000;padding:3px 6px;font-size:10.5pt;vertical-align:top}.gsheet td.gsh{font-size:12pt;font-weight:700}.gsheet td.gsl{line-height:1.55}.gsheet .ul{display:inline-block;min-width:3em;border-bottom:1px solid #000;text-align:center}
 .hrvr{display:grid;grid-template-columns:7em 1fr 1fr;gap:6px;align-items:end;margin-bottom:6px}.hrvr b{font-size:13px;font-weight:600;align-self:center}
 .sheet table.hrvtab{width:100%;margin:4px 0 2px;font-size:9.5pt}.sheet table.hrvtab td,.sheet table.hrvtab th{padding:2px 4px}
 .dsheet .dtop{display:flex;justify-content:space-between;font-size:9.5pt;margin-bottom:2px}
@@ -575,6 +576,7 @@ const MAT_TYPES = [
   {key:'emt', sys:'elec low', name:'EMT管', code:'EM', color:'elec',  hint:'鑫陽 CNS 2606 E19～E75'},
   {key:'hdpe',sys:'plumb', name:'虹吸排水HDPE管', code:'HD', color:'plumb', hint:'valsir EN1519 D56～D160'},
   {key:'duct',sys:'hvac', name:'風管', code:'DU', color:'hvac', hint:'鍍鋅鋼板風管'},
+  {key:'genset',sys:'elec', name:'發電機', code:'GS', color:'elec', hint:'300kW 柴油引擎發電機組', proj:'p-nycuh-dorm'},
   {key:'fpump',sys:'fire', name:'消防泵浦', code:'FP', color:'fire', hint:'九如 消防泵浦', proj:'p-nycuh-med2'},
   {key:'hrv',sys:'hvac', name:'全熱交換器', code:'HX', color:'hvac', hint:'風車組排風／送風', proj:'p-nycuh-med2'},
   {key:'hydrant',sys:'fire', name:'消防栓箱', code:'HB', color:'fire', hint:'綜合消防栓箱(埋入式)', proj:'p-nycuh-dorm'},
@@ -601,6 +603,7 @@ const MAT_ICON = {
   wire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18c4 0 4-12 8-12s4 12 8 12"/><circle cx="3" cy="18" r="1.5" fill="currentColor"/><circle cx="21" cy="18" r="1.5" fill="currentColor"/></svg>',
   box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
   duct:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h12l4-3v14l-4-3H3z"/><path d="M7 8v8M11 8v8"/></svg>',
+  genset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="1.5"/><path d="M12 9l-2 4h4l-2 4M5 18v2M19 18v2"/></svg>',
   fpump:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="10" cy="13" r="5"/><path d="M15 13h6M10 8V4h6M3 20h14"/></svg>',
   hrv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="3"/><circle cx="16" cy="12" r="3"/></svg>',
   hydrant:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><circle cx="12" cy="12" r="4"/><path d="M12 8v8M8 12h8"/></svg>',
@@ -857,6 +860,7 @@ function baseStatus(r){
   if(r.kind==='wtest') return testStatus(r);
   if(r.kind==='gen') return genStatus(r);
   if(r.kind==='sleeve'||r.kind==='slab'||r.kind==='dfit'||r.kind==='wpipe'||r.kind==='pump'||r.kind==='hbox'||r.kind==='hrv'||r.kind==='fpm'||r.kind==='hrvi'||r.kind==='hrw') return sleeveStatus(r);
+  if(r.kind==='gset') return r.done?{k:'ok',t:'完成'}:{k:'warn',t:'填寫中'};
   if(r.kind==='drain'){
     const f=r.form;
     if(f.result==='ng') return f.recheck==='ok'?{k:'ok',t:'已改善'}:{k:'ng',t:'待改善'};
@@ -1119,7 +1123,7 @@ async function newRec(ck,tk,md,variant){
   const r={id:uid(),projectId:curProj,cat:ck,type:tk,mode:md,date:d,location:'',stage:md==='mat'?'材料進場':'施工完成',inspector:'',
     mat:{name:'',brand:'',spec:'',qty:'',ref:''},
     formNo:nextFormNo(curProj,`${cat(ck).code}${typN(ck,tk).code}${mode(md).code}-${d.replace(/-/g,'')}-${String(seq).padStart(2,'0')}`),
-    items:(tk==='test'||tk==='sleeve'||tk==='wall'||tk==='slab'||tk==='gen'||tk==='pump'||tk==='hydrant'||tk==='hrv'||tk==='fpump'||tk==='hrvi'||tk==='hrw'?[]:tplOf(ck,tk,md)).map(([t,s])=>({id:uid(),t,s,result:'',note:''})),
+    items:(tk==='test'||tk==='sleeve'||tk==='wall'||tk==='slab'||tk==='gen'||tk==='pump'||tk==='hydrant'||tk==='hrv'||tk==='fpump'||tk==='hrvi'||tk==='hrw'||tk==='genset'?[]:tplOf(ck,tk,md)).map(([t,s])=>({id:uid(),t,s,result:'',note:''})),
     defect:'',fix:'',recheckDate:'',recheck:'',remark:'',photos:[],signs:{},created:Date.now(),updated:Date.now()};
   if(md==='mat'&&LS.get('matSys'))r.matSys=LS.get('matSys');
   if(md==='mat'&&isPipeType(tk)){if(PIPE_GROUPS[tk])r.sub=PIPE_DEFAULT[tk];r.pipes=[newPipeRow(stdKey(r))]}
@@ -1129,6 +1133,7 @@ async function newRec(ck,tk,md,variant){
   if(variant==='dfit'){r.kind='dfit';r.items=[];r.form=newDfForm()}
   if(variant==='wpipe'){r.kind='wpipe';r.items=[];r.form=newWpForm()}
   if(variant==='wbox'){r.kind='slab';r.items=[];r.form=newSlabForm(ck);r.form.zone='wall';r.form.part='';r.form.items[0].face='牆'}
+  if(tk==='genset'){r.kind='gset';r.items=[];r.form=newGsetForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(tk==='fpump'){r.kind='fpm';r.items=[];r.form=newFpmForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(tk==='hrv'){r.kind='hrv';r.items=[];r.form=newHrvForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(tk==='hydrant'){r.kind='hbox';r.items=[];r.form=newHbForm();r.location=MAT_LOC;r.stage='材料進場'}
@@ -1162,6 +1167,7 @@ function viewRec(id){
   if(r.kind==='hbox'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewHb(r)}
   if(r.kind==='hrv'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewHrv(r)}
   if(r.kind==='fpm'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewFpm(r)}
+  if(r.kind==='gset')return viewGset(r);
   if(r.kind==='wtest'){r.form.rows.forEach(x=>{if(!x.id)x.id=uid()});return viewTest(r)}
   if(r.kind==='gen'){r.form.rows.forEach(x=>{if(!x.id)x.id=uid()});return viewGen(r)}
   if(r.kind==='drain'){r.form.spaces.forEach(sp=>{if(!sp.id)sp.id=uid();sp.pipes.forEach(p=>{if(!p.id)p.id=uid()})});return viewDrain(r)}
@@ -1284,7 +1290,7 @@ function phStrip(ref){
 }
 function refreshPhotos(){
   if(!cur)return;
-  if(cur.kind==='hrw'){if($('#hrwits'))renderHrw()}else if(cur.kind==='hrvi'){if($('#hrviits'))renderHrvi()}else if(cur.kind==='fpm'){if($('#fpmits'))renderFpm()}else if(cur.kind==='hrv'){if($('#hrvits'))renderHrv()}else if(cur.kind==='hbox'){if($('#hbits'))renderHb()}else if(cur.kind==='pump'){if($('#pumpits'))renderPump()}else if(cur.kind==='wpipe'){if($('#wpits'))renderWp()}else if(cur.kind==='dfit'){if($('#dfits'))renderDf()}else if(cur.kind==='slab'){if($('#slabs'))renderSlab()}else if(cur.kind==='sleeve'){if($('#sleeves'))renderSleeves()}else if(cur.kind==='wtest'){if($('#testRows'))renderTestRows()}else if(cur.kind==='drain'){if($('#spaces'))renderSpaces()}else{if($('#items'))renderItems();if($('#pipeRows'))renderPipeRows();if($('#fitRows'))renderFitRows();if($('#ductRows'))renderDuctRows();if($('#wireRows'))renderWireRows()}
+  if(cur.kind==='gset'){if($('#gsetits'))renderGset()}else if(cur.kind==='hrw'){if($('#hrwits'))renderHrw()}else if(cur.kind==='hrvi'){if($('#hrviits'))renderHrvi()}else if(cur.kind==='fpm'){if($('#fpmits'))renderFpm()}else if(cur.kind==='hrv'){if($('#hrvits'))renderHrv()}else if(cur.kind==='hbox'){if($('#hbits'))renderHb()}else if(cur.kind==='pump'){if($('#pumpits'))renderPump()}else if(cur.kind==='wpipe'){if($('#wpits'))renderWp()}else if(cur.kind==='dfit'){if($('#dfits'))renderDf()}else if(cur.kind==='slab'){if($('#slabs'))renderSlab()}else if(cur.kind==='sleeve'){if($('#sleeves'))renderSleeves()}else if(cur.kind==='wtest'){if($('#testRows'))renderTestRows()}else if(cur.kind==='drain'){if($('#spaces'))renderSpaces()}else{if($('#items'))renderItems();if($('#pipeRows'))renderPipeRows();if($('#fitRows'))renderFitRows();if($('#ductRows'))renderDuctRows();if($('#wireRows'))renderWireRows()}
   renderPhotos();
 }
 function orphan(ids){(cur.photos||[]).forEach(p=>{if(ids.includes(p.ref))p.ref=''})}
@@ -1364,7 +1370,7 @@ document.addEventListener('click',async e=>{
   toast(msg);if(b.isConnected){b.disabled=false;b.textContent='儲存'}
 });
 /* 照片說明：樓層＋位置＋項目（隨表單內容自動更新） */
-function photoWhere(r){return r.kind==='hrw'?hrviLoc(r.form):r.kind==='hrvi'?hrviLoc(r.form):r.kind==='fpm'?fpmLoc(r.form):r.kind==='hrv'?hrvLoc(r.form):r.kind==='hbox'?hbLoc(r.form):r.kind==='pump'?pumpLoc(r.form):r.kind==='wpipe'?wpLoc(r.form):r.kind==='drain'?drainLoc(r.form):r.kind==='sleeve'?sleeveLoc(r.form):r.kind==='slab'?slabLoc(r.form):r.kind==='dfit'?dfLoc(r.form):(r.location||'')}
+function photoWhere(r){return r.kind==='gset'?(r.form.place||MAT_LOC):r.kind==='hrw'?hrviLoc(r.form):r.kind==='hrvi'?hrviLoc(r.form):r.kind==='fpm'?fpmLoc(r.form):r.kind==='hrv'?hrvLoc(r.form):r.kind==='hbox'?hbLoc(r.form):r.kind==='pump'?pumpLoc(r.form):r.kind==='wpipe'?wpLoc(r.form):r.kind==='drain'?drainLoc(r.form):r.kind==='sleeve'?sleeveLoc(r.form):r.kind==='slab'?slabLoc(r.form):r.kind==='dfit'?dfLoc(r.form):(r.location||'')}
 function photoTarget(r,p){
   if(!p.ref)return '';
   if(r.kind==='hrw'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].model||''}`.trim():''}
@@ -1527,7 +1533,7 @@ function slabPhotoPages(r){
   if(r.kind==='slab'&&printSys){const ids=new Set(r.form.items.filter(x=>x.sys===printSys).map(x=>x.id));list=list.filter(p=>!p.ref||ids.has(p.ref))}
   if(r.form&&Array.isArray(r.form.items)){const ix=p=>{const i=r.form.items.findIndex(x=>x.id===p.ref);return i<0?1e9:i};list=list.map((p,k)=>[p,ix(p),k]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(a=>a[0])} // 依查驗（第幾處）排序
   if(!list.length)return '';
-  const textOf=r.kind==='drain'?drainPhotoText:isPipeMat(r)?pipePhotoText:r.kind==='sleeve'?sleevePhotoText:r.kind==='dfit'?dfPhotoText:r.kind==='wpipe'?wpPhotoText:r.kind==='pump'?pumpPhotoText:r.kind==='hrvi'?hrviPhotoText:r.kind==='hrw'?hrwPhotoText:r.kind==='hbox'?hbPhotoText:r.kind==='hrv'?hrvPhotoText:r.kind==='fpm'?fpmPhotoText:r.kind==='slab'?slabPhotoText:genPhotoText;
+  const textOf=r.kind==='drain'?drainPhotoText:isPipeMat(r)?pipePhotoText:r.kind==='sleeve'?sleevePhotoText:r.kind==='dfit'?dfPhotoText:r.kind==='wpipe'?wpPhotoText:r.kind==='pump'?pumpPhotoText:r.kind==='hrvi'?hrviPhotoText:r.kind==='hrw'?hrwPhotoText:r.kind==='gset'?gsetPhotoText:r.kind==='hbox'?hbPhotoText:r.kind==='hrv'?hrvPhotoText:r.kind==='fpm'?fpmPhotoText:r.kind==='slab'?slabPhotoText:genPhotoText;
   const pr=proj(r.projectId)||{},H={...MED2_HDR,...(r.projectId==='p-nycuh-dorm'?{name:pr.name||'職務宿舍興建工程'}:{}),...(permitOf(pr)?{permit:permitOf(pr)}:{}),...(pr.no?{no:pr.no}:{})};
   const pages=[];for(let i=0;i<list.length;i+=3)pages.push(list.slice(i,i+3));
   const hdr=mhdrHTML(r);
@@ -4364,6 +4370,73 @@ function hrwPhotoText(r,p){
     HRW_ROWS.forEach(([k,l])=>{const a=ac[k];if(!st[k]&&!a)return;desc.push(HRW_MEAS.includes(k)?`${l}:${st[k]||''} 實測:${hrwU(k,typeof a==='string'?a:'')}`:`${l}:${st[k]||''}`)})}
   return {item,where,desc}}
 
+/* ---------- 宿舍・材料：柴油引擎發電機組（監造材料(設備)進場查驗） ---------- */
+const GSET_SECS=[
+  {k:'unit',t:'機組銘牌確認',rows:[['model','型號','C300D6E'],['sn','製造號碼','G26I815633'],['order','製造令','GD09-2669008'],['ym','製造年月','7-2026'],['origin','產地','INDIA (Nandal, Satara)'],
+    ['esp','ESP 備用額定','375 kVA / 300 kW / 569.8 A'],['prp','PRP 主用額定','344 kVA / 275 kW / 522.7 A'],['vfp','電壓 / 頻率 / 功因','380 V / 60 Hz / 0.8'],['perf','性能等級','ISO 8528 G3'],
+    ['ctrl','控制器','PC1.2'],['cert','認證','CE、UKCA'],['wt','濕重','2,650 kg']]},
+  {k:'eng',t:'引擎銘牌確認',rows:[['bm','廠牌 / 型號','Cummins QSL9 G7'],['mfr','製造','Tata Cummins Pvt. Ltd.，India'],['esn','引擎號碼','95012071'],['date','製造日期','03 APR 26'],
+    ['disp','排氣量','540 CID / 8.9 L'],['out','備用輸出','464 HP / 346 kW @1800 rpm'],['epa','EPA Family','TCEXL0540AAB'],['emis','排放標示','EM-EXP，40 CFR Part 60']]},
+  {k:'alt',t:'發電機（機頭）銘牌確認',rows:[['bm','廠牌 / 型號','STAMFORD HCI444E1'],['wdg','繞組','WDG 311'],['sn','製造號碼','N26F249731'],['rate','60 Hz 備用','375 kVA / 300 kW / 380 V / 569.77 A'],
+    ['rpm','轉速','1800 rpm'],['conn','接線','S.STAR（串聯星形）'],['ins','絕緣等級','H'],['ip','防護等級','IP23'],['rise','溫升（40℃）','備用 150 K / 連續 125 K'],['exc','激磁','48 V / 2.3 A']]},
+  {k:'acc',t:'尺寸及附屬設備',rows:[['dim','外觀 長×寬×高','長 L 3,135 mm 寬 W 1,100 mm 高 H 2,018 mm','長×寬×高 mm'],['a','a.數位式控制盤','數位式控制盤'],['b','b.電瓶自動充電機','10A 12 or 24 VDC'],
+    ['bsz','b.充電機 編號／尺寸','編號:A048G602 12.5 x 7.7 x 6.5(318x195x165)','長×寬×高 mm'],['c','c.避震墊','6"(W)×18"(L)×3/4"(t)，6片'],['csz','c.避震墊尺寸','150(W)×450(L)×20(t) mm','W×L×t mm'],['e','e.消音器','SK2-35 6" 或 10"'],['eok','e.消音器 現場確認','','現場確認'],
+    ['f','f.啟動電瓶組','容量 100 Ah 啟動電壓 24 V'],['g','g.日用油箱','950 L + 水分離器'],['gsz','g.油箱尺寸','長1,220×寬920×高850mm','長×寬×高 mm'],['gleg','g.腳架高','300mm','mm'],
+    ['ghole','g.固定孔','Ø19','Ø'],['gdrain','g.洩油孔','Ø1"','Ø'],['h','h.工具箱','工具箱'],['i','I.斷路器','3P 固定式 SCHNEIDER 600 A']]}];
+const gsMeas=row=>row.length>3; // 有第4欄（提示）者為量測填寫
+const newGsetForm=()=>{const std={};GSET_SECS.forEach(S=>{std[S.k]={};S.rows.forEach(([k,,v])=>std[S.k][k]=v)});return {title:'300 kW 柴油引擎發電機組設備',kind:'',place:'',std,act:{unit:{},eng:{},alt:{},acc:{}},ok:{},remark:''}};
+const gsDim=v=>{v=String(v||'').trim();const n=v.split(/\s*[xX×*＊]\s*/);return n.length>=2&&n.every(z=>/^[\d.,]+$/.test(z))?n.join(' x ')+' mm':v};
+function renderGset(){const r=cur,f=r.form,box=$('#gsetits');if(!box)return;
+  box.innerHTML=GSET_SECS.map(S=>`<div class="space"><div class="sphead"><b style="font-size:15px">${S.t}</b><span class="grow"></span><div class="opts">${chk('ok.'+S.k,S.t,f.ok[S.k]===true)}</div></div>
+    <div class="hrvt">${S.rows.map(row=>{const [k,l]=row,path=`act.${S.k}.${k}`,a=f.act[S.k][k];return `<div class="hrvr"><b>${l}</b><label>標準值${inp(`std.${S.k}.${k}`,f.std[S.k][k],'')}</label>${gsMeas(row)?`<label>實測${inp(path,typeof a==='string'?a:'',row[3])}</label>`:`<div class="opts" style="align-self:end">${chk(path,'符合',a===true)}</div>`}</div>`}).join('')}</div>
+    <div class="fld wide"><span>${S.t}照片</span>${phStrip(r.id+'-'+S.k)}</div></div>`).join('')}
+function viewGset(r){
+  const p=proj(r.projectId),f=r.form;
+  setTop(`材料・發電機<span class="sub">${esc(p&&p.name)}</span>`,backOf(r));
+  $('#view').innerHTML=`
+  <section><p class="label">基本資料</p>
+    <div class="panel fields">
+      <label class="field"><span>查驗日期</span><input type="date" id="f_date" value="${esc(r.date)}"></label>
+      <label class="field"><span>存放位置</span><input type="text" data-path="place" value="${esc(f.place||'')}" list="gsLocList" placeholder="${MAT_LOC}"><datalist id="gsLocList"><option>${MAT_LOC}</option></datalist></label>
+      <label class="field" style="grid-column:1/-1"><span>設備名稱</span><input type="text" data-path="title" value="${esc(f.title||'')}"></label>
+      ${fl('查驗方式',opts('kind',['檢驗停留點','隨機抽查'],'one',f.kind),1)}
+    </div></section>
+  <section><p class="label">查驗內容　勾選確認／尺寸填實測</p><div id="gsetits" class="spaces"></div></section>
+  <section><p class="label">備註</p><div class="panel fields"><label class="field" style="grid-column:1/-1"><textarea data-path="remark">${esc(f.remark||'')}</textarea></label></div></section>
+  <section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">其他照片 <span class="muted" style="font-weight:400">（未指定）</span></p>
+    <label class="btn small">拍照／選照片<input type="file" data-phref="" accept="image/*" multiple hidden></label></div>
+    <div class="photos" id="photos"></div></section>`;
+  renderGset();renderPhotos();
+  const v=$('#view');
+  $('#f_date').oninput=e=>{r.date=e.target.value;dirty()};
+  v.oninput=e=>{const el=e.target;if(!el.dataset.path||el.type==='file')return;setP(f,el.dataset.path,el.value);if(el.dataset.path==='place')r.location=f.place||MAT_LOC;dirty()};
+  v.onclick=e=>{const b=e.target.closest('.opt');if(!b||!b.dataset.path)return;const path=b.dataset.path;
+    if(b.dataset.mode==='bool'){const nv=!(getP(f,path)===true);setP(f,path,nv);b.classList.toggle('on',nv);b.setAttribute('aria-pressed',nv);b.textContent=(nv?'☑':'☐')+b.textContent.slice(1)}
+    else{const val=b.dataset.val,nv=getP(f,path)===val?'':val;setP(f,path,nv);b.parentNode.querySelectorAll('.opt').forEach(x=>{const on=x.dataset.val===nv;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}
+    dirty()};
+  saveBar(r);
+}
+function gsetSheet(r){
+  const f=r.form,p=proj(r.projectId)||{},cb=(on,l)=>`${on?'■':'□'}${l}`,v=x=>esc(x==null?'':x),u=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
+  const [y,m,d]=(r.date||'').split('-');const dt=r.date?`${+y-1911} 年 ${+m} 月 ${+d} 日`:'　　年　　月　　日';
+  const sec=S=>`<tr><td colspan="2" class="gsh">查驗內容：${v(f.title)}　${cb(f.ok[S.k]===true,S.t)}</td></tr>
+    <tr><td class="gsl">${S.rows.map(row=>{const [k,l]=row,sv=f.std[S.k][k];return sv?`${v(l.replace(/^[a-zI]\./,''))}:${v(sv)}`:''}).filter(Boolean).join('<br>')}</td>
+    <td class="gsl">${S.rows.map(row=>{const [k,l]=row,a=f.act[S.k][k],sv=f.std[S.k][k];return gsMeas(row)?`　${v(l.replace(/^[a-zI]\./,'').replace(/ 現場確認$/,''))} ${row[3]==='現場確認'?'現場確認':'實測'}:${u(gsDim(typeof a==='string'?a:''))}`:cb(a===true,`${v(l.replace(/^[a-zI]\./,''))}:${v(sv)}`)}).join('<br>')}</td></tr>`;
+  return `<div class="sheet gsheet"><h3>監造材料(設備)進場查驗</h3>
+    <table><colgroup><col style="width:50%"><col style="width:50%"></colgroup>
+      <tr><td>工程名稱：${v(p.name)}</td><td>查驗日期：${dt}</td></tr>
+      <tr><td>監造單位：${v(p.sup)}</td><td>${cb(f.kind==='檢驗停留點','檢驗停留點')}　${cb(f.kind==='隨機抽查','隨機抽查')}</td></tr>
+      <tr><td>施工單位：${v(p.con)}</td><td>存放位置：${v(f.place||MAT_LOC)}</td></tr>
+      ${GSET_SECS.map(sec).join('')}
+      ${f.remark?`<tr><td colspan="2">備註：${v(f.remark).replace(/\n/g,'<br>')}</td></tr>`:''}
+    </table><div class="dsign"><div>監造：</div><div>查驗人員：</div></div></div>`;
+}
+function gsetPhotoText(r,p){const f=r.form,k=String(p.ref||'').replace(r.id+'-',''),S=GSET_SECS.find(z=>z.k===k);
+  const item=`${f.title||'發電機'} 材料進場查驗`,where=f.place||MAT_LOC;
+  if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/)};
+  if(!S)return {item,where,desc:[]};
+  return {item,where,desc:[S.t,...S.rows.map(row=>{const [kk,l]=row,sv=f.std[k][kk],a=f.act[k][kk];return gsMeas(row)?(a?`${l.replace(/^[a-zI]\./,'')}:${sv?sv+' ':''}實測:${gsDim(a)}`:''):(sv?`${l.replace(/^[a-zI]\./,'')}:${sv}`:'')}).filter(Boolean)]}}
+
 /* ---------- 依部位：樓板／柱牆 → 再分系統 ---------- */
 const ZONES={
   slab:{name:'樓板',hint:'樓板接線盒＋配管、排水樓板接頭',systems:[['elec','電氣'],['low','弱電'],['fire','消防'],['hvac','空調'],['plumb','給排水']]},
@@ -4541,7 +4614,7 @@ function showPrint(list,back,title,editId){
       ${editId?`<button class="btn primary" id="doEdit">編輯</button>`:''}
       <button class="btn ${editId?'':'primary'}" id="doPrint">列印</button></div>
     ${list.length===1&&list[0].kind==='slab'&&list[0].form.items.some(x=>x.sys)?`<div class="stabs psys" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 10px">${['全部','電氣','弱電','消防','空調','其他'].filter(t=>t==='全部'||list[0].form.items.some(x=>x.sys===t)).map(t=>`<button type="button" class="${(printSys||'全部')===t?'on':''}" data-psys="${t}"${SYS_KEY[t]?` style="--c:var(--c-${SYS_KEY[t]})"`:''}>${t}</button>`).join('')}</div>`:''}
-    <div class="psheets" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 96px">${list.map(r=>(r.kind==='gen'?genSheet(r):r.kind==='drain'?drainSheet(r):r.kind==='wtest'?testSheet(r):r.kind==='sleeve'?sleeveSheet(r):r.kind==='slab'?slabSheet(r):r.kind==='dfit'?dfSheet(r):r.kind==='wpipe'?wpSheet(r):r.kind==='pump'?pumpSheet(r):r.kind==='hrvi'?hrviSheet(r):r.kind==='hrw'?hrwSheet(r):r.kind==='hbox'?hbSheet(r):r.kind==='hrv'?hrvSheet(r):r.kind==='fpm'?fpmSheet(r):isPipeMat(r)?(r.fitting?fitSheet(r):pipeSheet(r)):isFrWire(r)&&r.wires?wireSheet(r):sheetHTML(r))+photoPages(r)).join('')}</div>`;
+    <div class="psheets" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 96px">${list.map(r=>(r.kind==='gen'?genSheet(r):r.kind==='drain'?drainSheet(r):r.kind==='wtest'?testSheet(r):r.kind==='sleeve'?sleeveSheet(r):r.kind==='slab'?slabSheet(r):r.kind==='dfit'?dfSheet(r):r.kind==='wpipe'?wpSheet(r):r.kind==='pump'?pumpSheet(r):r.kind==='hrvi'?hrviSheet(r):r.kind==='hrw'?hrwSheet(r):r.kind==='gset'?gsetSheet(r):r.kind==='hbox'?hbSheet(r):r.kind==='hrv'?hrvSheet(r):r.kind==='fpm'?fpmSheet(r):isPipeMat(r)?(r.fitting?fitSheet(r):pipeSheet(r)):isFrWire(r)&&r.wires?wireSheet(r):sheetHTML(r))+photoPages(r)).join('')}</div>`;
   $('#doPrint').onclick=()=>window.print();
   const bar=document.createElement('div');bar.className='printbar';
   bar.innerHTML=`<div class="savebar-in">${editId?`<button class="btn" id="doEdit2" type="button">編輯</button>`:''}<span class="grow"></span><button class="btn" id="doPdf2" type="button">⬇ 下載</button><button class="btn primary" id="doPrint2" type="button">列印</button></div>`;
@@ -4557,7 +4630,7 @@ function showPrint(list,back,title,editId){
       const rec=records.find(x=>x.id===td.dataset.rid),ph=rec&&rec.photos.find(q=>q.id===td.dataset.phid);if(!ph)return;
       const txt=td.innerText.split(/\n/).map(x=>x.trim()).filter(Boolean).join(' / ');
       const prev=ph.cap||'';ph.cap=txt;
-      const auto=(rec.kind==='wtest'&&/^p-nycuh/.test(rec.projectId)?testPhotoText:isPipeMat(rec)?pipePhotoText:rec.kind==='sleeve'?sleevePhotoText:rec.kind==='dfit'?dfPhotoText:rec.kind==='wpipe'?wpPhotoText:rec.kind==='pump'?pumpPhotoText:rec.kind==='hrvi'?hrviPhotoText:rec.kind==='hrw'?hrwPhotoText:rec.kind==='hbox'?hbPhotoText:rec.kind==='hrv'?hrvPhotoText:rec.kind==='fpm'?fpmPhotoText:rec.kind==='slab'?slabPhotoText:genPhotoText)(rec,{...ph,cap:''}).desc.join(' / ');
+      const auto=(rec.kind==='wtest'&&/^p-nycuh/.test(rec.projectId)?testPhotoText:isPipeMat(rec)?pipePhotoText:rec.kind==='sleeve'?sleevePhotoText:rec.kind==='dfit'?dfPhotoText:rec.kind==='wpipe'?wpPhotoText:rec.kind==='pump'?pumpPhotoText:rec.kind==='hrvi'?hrviPhotoText:rec.kind==='hrw'?hrwPhotoText:rec.kind==='gset'?gsetPhotoText:rec.kind==='hbox'?hbPhotoText:rec.kind==='hrv'?hrvPhotoText:rec.kind==='fpm'?fpmPhotoText:rec.kind==='slab'?slabPhotoText:genPhotoText)(rec,{...ph,cap:''}).desc.join(' / ');
       if(txt===auto)ph.cap='';
       if(ph.cap!==prev){rec.updated=Date.now();await DB.put('records',rec);toast('照片說明已儲存')}
       fitPhotoText(pa);
@@ -4735,7 +4808,7 @@ async function loadRoomsCloud(){
     {const o=JSON.parse(d.data().json);setRooms(o);LS.set('roomsCache',JSON.stringify(o));roomsChanged()}}catch(e){roomsErr=(e.code==='permission-denied'?'沒有讀取權限（帳號未加入名單）':e.code==='unavailable'?'目前離線，恢復網路後再試':'讀取失敗：'+(e.code||e.message))}
   if($('#setDlg').open)renderCloudBox()
 }
-function roomsChanged(){if(!cur)return softRender();if($('#sleeves')||$('#slabs')||$('#dfits')||$('#wpits')||$('#pumpits')||$('#hbits')||$('#hrvits')||$('#fpmits')||$('#hrviits')||$('#hrwits'))refreshPhotos();else if($('#l_space_w'))$('#l_space_w').outerHTML=spaceLocField(cur)}
+function roomsChanged(){if(!cur)return softRender();if($('#sleeves')||$('#slabs')||$('#dfits')||$('#wpits')||$('#pumpits')||$('#hbits')||$('#hrvits')||$('#fpmits')||$('#hrviits')||$('#hrwits')||$('#gsetits'))refreshPhotos();else if($('#l_space_w'))$('#l_space_w').outerHTML=spaceLocField(cur)}
 function roomsSummary(){const a=Object.keys(MED2_ROOMS).length,b=Object.keys(DORM_ROOMS).length;return a||b?`空間資料：二期 ${a} 層、宿舍 ${b} 層`:`空間資料：尚未載入${roomsErr?'（'+roomsErr+'）':(Cloud.user?'':'（尚未登入）')}`}
 async function uploadRooms(file){
   try{const txt=await file.text(),o=JSON.parse(txt);if(o.app!=='site-inspection-rooms')throw new Error('這不是空間資料檔');
@@ -4846,7 +4919,7 @@ function startUpdateCheck(){
   for(const r of records)if(r.mode==='mat'&&!r.matSys&&matSysList(r).length>1){r.matSys=recMatSys(r);DB.put('records',r)} // 舊材料紀錄補上系統
   for(const r of records)if(r.type==='wire'&&r.mat&&r.mat.name==='950°C耐燃電纜'){r.mat.name='950℃ XLPE(PVC)被覆耐燃電纜';DB.put('records',r)}
   for(const r of records)if(r.type==='wire'&&r.mat&&(r.mat.name==='耐燃電線'||r.mat.name==='XLPE耐燃電線'||r.mat.name==='XLPE(PVC)被覆耐燃電線')){r.mat.name='XLPE(PVC)被覆耐燃電纜';DB.put('records',r)} // 名稱改為 XLPE耐燃電線
-  for(const r of records)if((r.kind==='hbox'||r.kind==='hrv'||r.kind==='fpm')&&r.mode!=='mat'){r.mode='mat';r.cat='mat';DB.put('records',r)} // 消防栓箱、全熱交換器改列材料查驗
+  for(const r of records)if((r.kind==='hbox'||r.kind==='hrv'||r.kind==='fpm'||r.kind==='gset')&&r.mode!=='mat'){r.mode='mat';r.cat='mat';DB.put('records',r)} // 消防栓箱、全熱交換器改列材料查驗
   for(const r of records)if(r.mode==='mat'&&PIPE_STD[r.type]&&!PIPE_GROUPS[r.type]){r.sub=r.type;r.type=r.type.startsWith('pvc')?'pvc':'gi';await DB.put('records',r)}
   render();
   Cloud.init();

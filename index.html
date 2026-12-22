@@ -522,7 +522,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.22-01';
+const APP_VERSION='2026.12.22-02';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -1941,7 +1941,8 @@ function drainSheet(r){
 
 /* ---------- 管材量測（標準值／實際值） ----------
    標準值來源：
-   - CNS 1298 A管／B管：CNS 1298 K3004（96 年 1 月修訂版）表 1 直管尺度
+   - CNS 1298 A管／B管：南亞 PVC-U 型錄「一般用管 CNS 1298」VU(A)、VP(B) 表
+     A管 ± 為平均外徑許可差；B管 ± 為最大、最小外徑許可差。A管 1-1/4" 以下型錄未列，沿用舊值
    - CNS 1302 E管：外徑、最小厚度取自南亞塑膠 CNS1302 電線導管型錄；
      公差未取得 CNS 1302 原文，外徑公差參照 CNS 1298 同外徑、厚度公差參照 CNS 1298 同厚度
    - CNS 6445（SGP）：光南鋼鐵型錄「CNS 6445 尺度及許可差」，外徑採螺紋鋼管許可差，厚度 -12.5%
@@ -1949,13 +1950,13 @@ function drainSheet(r){
 */
 const PIPE_STD={
   pvcA:{label:'CNS1298 A管（薄管）',pvc:true,sizes:{
-    '3/8':[18,0.2,1.8,0.4],'1/2':[22,0.2,1.8,0.4],'3/4':[26,0.2,1.8,0.4],'1':[34,0.3,1.8,0.4],'1-1/4':[42,0.3,1.8,0.4],'1-1/2':[48,0.4,1.8,0.4],
-    '2':[60,0.5,1.8,0.4],'2-1/2':[76,0.5,2.7,0.6],'3':[89,0.5,2.7,0.6],'3-1/2':[100,0.6,2.7,0.6],'4':[114,0.6,3.1,0.8],'5':[140,0.8,4.1,0.8],
-    '6':[165,1.0,5.1,0.8],'8':[216,1.3,6.5,1.0],'10':[267,1.6,7.8,1.2],'12':[318,1.9,9.2,1.4]}},
+    '3/8':[18,0.2,1.8,0.4],'1/2':[22,0.2,1.8,0.4],'3/4':[26,0.2,1.8,0.4],'1':[34,0.3,1.8,0.4],'1-1/4':[42,0.3,1.8,0.4],'1-1/2':[48,0.2,1.8,0.4],
+    '2':[60,0.2,1.8,0.4],'2-1/2':[76,0.3,2.2,0.6],'3':[89,0.3,2.7,0.6],'3-1/2':[100,0.4,3.1,0.6],'4':[114,0.4,3.1,0.8],'5':[140,0.5,4.1,0.8],
+    '6':[165,0.5,5.1,0.8],'8':[216,0.7,6.5,1.0],'10':[267,0.9,7.8,1.2],'12':[318,1.0,9.2,1.4]}},
   pvcB:{label:'CNS1298 B管（厚管）',pvc:true,sizes:{
-    '3/8':[18,0.2,2.3,0.6],'1/2':[22,0.2,2.7,0.6],'3/4':[26,0.2,2.7,0.6],'1':[34,0.3,3.1,0.8],'1-1/4':[42,0.3,3.1,0.8],'1-1/2':[48,0.4,3.7,0.8],
-    '2':[60,0.5,4.1,0.8],'2-1/2':[76,0.5,4.1,0.8],'3':[89,0.5,5.1,0.8],'3-1/2':[100,0.6,5.6,0.8],'4':[114,0.6,6.6,1.0],'5':[140,0.8,7.0,1.0],
-    '6':[165,1.0,9.0,1.2],'8':[216,1.3,10.5,1.4],'10':[267,1.6,13.0,1.8],'12':[318,1.9,15.5,2.2]}},
+    '3/8':[18,0.2,2.2,0.6],'1/2':[22,0.2,2.7,0.6],'3/4':[26,0.2,2.7,0.6],'1':[32,0.2,3.1,0.8],'1-1/4':[38,0.3,3.1,0.8],'1-1/2':[48,0.3,3.6,0.8],
+    '2':[60,0.4,4.1,0.8],'2-1/2':[76,0.5,4.1,0.8],'3':[89,0.5,5.5,0.8],'3-1/2':[100,0.6,5.6,0.8],'4':[114,0.6,6.6,1.0],'5':[140,0.8,7.0,1.0],
+    '6':[165,1.0,8.9,1.4],'8':[216,1.3,10.3,1.4],'10':[267,1.6,12.7,1.8],'12':[318,1.9,15.1,2.2]}},
   pvcE:{label:'CNS1302 E管（電線導管）',pvc:true,sizes:{
     '3/8':[18,0.2,1.8,0.4,4],'1/2':[22,0.2,1.8,0.4,4],'3/4':[26,0.2,1.8,0.4,4],'1':[34,0.3,2.7,0.6,4],'1-1/4':[42,0.3,3.1,0.8,4],'1-1/2':[48,0.4,3.1,0.8,4],
     '2':[60,0.5,3.6,0.8,4],'2-1/2':[76,0.5,4.1,0.8,4],'3':[89,0.5,5.1,0.8,4],'4':[114,0.6,6.6,1.0,5],'5':[140,0.8,7.0,1.0,5],'6':[165,1.0,8.5,'',5],'8':[216,1.3,10.5,1.4,6]}},
@@ -1972,6 +1973,15 @@ const PIPE_STD={
   hdpe:{label:'CNS2456 HDPE 虹吸排水管',hdpe:true,sizes:{'56':[56,3],'63':[63,3],'75':[75,3],'90':[90,3.5],'110':[110,4.3],'160':[160,6.2]}}
 };
 const PIPE_TYPES=Object.keys(PIPE_STD);
+/* 改版前的 A／B 管標準值：舊紀錄若仍是當時自動帶入的值（未手動改過）就換成新值 */
+const PIPE_OLD_STD={
+  pvcA:{'1-1/2':[48,0.4,1.8,0.4],'2':[60,0.5,1.8,0.4],'2-1/2':[76,0.5,2.7,0.6],'3':[89,0.5,2.7,0.6],'4':[114,0.6,3.1,0.8],'5':[140,0.8,4.1,0.8],'6':[165,1.0,5.1,0.8],'8':[216,1.3,6.5,1.0]},
+  pvcB:{'1':[34,0.3,3.1,0.8],'1-1/2':[48,0.4,3.7,0.8],'2':[60,0.5,4.1,0.8],'3':[89,0.5,5.1,0.8],'6':[165,1.0,9.0,1.2],'8':[216,1.3,10.5,1.4]}};
+function pipeStdUpgrade(r){if(r.type!=='pvc')return;
+  const K=['stdOD','odTol','stdT','tPlus'];
+  (r.pipes||[]).forEach(x=>{const k=rowKey(r,x),o=(PIPE_OLD_STD[k]||{})[x.size],n=o&&PIPE_STD[k].sizes[x.size];
+    if(o&&K.every((q,i)=>num(x[q])===o[i]))K.forEach((q,i)=>x[q]=String(n[i]));
+    if((k==='pvcA'||k==='pvcB')&&x.size==='1/2'&&x.print)x.print=x.print.replace(/ 13mm×/,' 16mm×')})}
 const PIPE_GROUPS={pvc:['pvcA','pvcB','pvcE'],gi:['gi6445','gi4626'],emt:['emt'],hdpe:['hdpe']};
 const PIPE_DEFAULT={pvc:'pvcB',gi:'gi6445',emt:'emt',hdpe:'hdpe'};
 const SUB_NAME={pvcA:'A管',pvcB:'B管',pvcE:'E管',gi6445:'CNS6445',gi4626:'CNS4626',emt:'',hdpe:''};
@@ -2183,7 +2193,7 @@ function pipeApplyStd(type,row){
   const auto=pvcPrint(type,row);if(auto)row.print=auto;else if(/PVC-U(厚管VP\(B\)|薄管VU\(A\))/.test(row.print||''))row.print='';
 }
 /* PVC A／B 管外觀打印：依管徑自動帶入公稱 mm 與長度 */
-const NOM_MM={'3/8':10,'1/2':13,'3/4':20,'1':25,'1-1/4':32,'1-1/2':40,'2':50,'2-1/2':65,'3':80,'3-1/2':90,'4':100,'5':125,'6':150,'8':200,'10':250,'12':300};
+const NOM_MM={'3/8':13,'1/2':16,'3/4':20,'1':25,'1-1/4':30,'1-1/2':40,'2':50,'2-1/2':65,'3':80,'3-1/2':90,'4':100,'5':125,'6':150,'8':200,'10':250,'12':300};
 const GI_MM={'1/2':15,'3/4':20,'1':25,'1-1/4':32,'1-1/2':40,'2':50,'2-1/2':65,'3':80,'3-1/2':90,'4':100,'5':125,'6':150,'8':200,'10':250,'12':300,'16':400};
 const giSpec=v=>v&&GI_MM[v]?`${GI_MM[v]}mm (${v}")`:(v?v+'"':'');
 const E_MM={'1/2':16,'3/4':20,'1':28,'1-1/4':35,'1-1/2':41,'2':52,'2-1/2':65,'3':80,'4':100,'5':125,'6':150,'8':200};
@@ -2235,7 +2245,7 @@ function pipePhStrip(r,x){const list=sortedPhotos(r).filter(p=>p.ref===x.id);
 const pvcSheetName=u=>{u=u.replace(/系統用管$/,'');if(/PVC/i.test(u))return u;return `PVC ${/管/.test(u)?u:u+'管'}`};
 const inQ=x=>{const v=String(x.inQty||'').trim();const m=v.match(/^([\d.]+)\s*[mM]?$/);return m?m[1]+'m':v};
 const mz=(v,u)=>` 實測:${v?v+u:''}`;
-function pipePhotoText(r,p){
+function pipePhotoText(r,p){pipeStdUpgrade(r);
   if(r.fitting){const x=(r.fittings||[]).find(q=>q.id===p.ref),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
     const item=(r.mat&&r.mat.use)||(x&&fitSiph(x)?'虹吸排水系統用另件':'排水系統用另件');
     if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/).map(l=>l.replace(/^(實際量測:)(.+)$/,(m,a,b)=>a+fmU(b)))};if(!x)return {item,where,desc:[]};
@@ -2266,6 +2276,7 @@ function pipePhotoText(r,p){
 }
 /* 表5-5 材料／設備品質抽驗紀錄表（比照 表5-5 PVC 管） */
 function pipeSheet(r){
+  pipeStdUpgrade(r);
   const p=proj(r.projectId)||{},v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,ul=(x,u)=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>${u}`;
   const ks=[...new Set((r.pipes||[]).map(x=>rowKey(r,x)))];
   const G=r.type==='gi',name=r.type==='emt'?'EMT管':r.type==='hdpe'?'虹吸 HDPE管':G?`鍍鋅鋼管${[...new Set((r.pipes||[]).map(x=>(STD_NAME[rowKey(r,x)]||'').replace('CNS','CNS ')))].join('、')||''} (${pipeUse(r)})`:pvcSheetName(pipeUse(r));
@@ -2355,7 +2366,7 @@ function fitSheet(r){
 }
 function renderPipeRows(){
   const r=cur,box=$('#pipeRows');if(!box)return;
-  const S=PIPE_STD[stdKey(r)];r.pipes=r.pipes||[];
+  const S=PIPE_STD[stdKey(r)];r.pipes=r.pipes||[];pipeStdUpgrade(r);
   const fb=PIPE_MAT[r.type]&&PIPE_MAT[r.type].brand;if(fb)r.pipes.forEach(x=>x.brand=fb);
   const prEx=S.emt?'例：鑫陽 CNS 2606 C4060 EMT E31 x 3.66m 台正字第7750號 HT: P66901400 R74822':S.pvc?'例：南亞 CNS1298 1052 一般流體用(非自來水)PVC-U厚管VP(B) 20℃ 使用壓力0.75MPa R73045 100mm×5M':`例：高興昌 ${S.steel==='4626'?'CNS4626 STPG370 SCH40':'CNS6445 SGP'} 鍍鋅 4" 6M`;
   box.innerHTML=r.pipes.length?r.pipes.map((x,n)=>{const j=pipeJudge(x),S=PIPE_STD[rowKey(r,x)];
@@ -2429,7 +2440,7 @@ function setPipeSub(r,k){r.sub=k;if(PIPE_MAT[r.type]){r.mat=r.mat||{};r.mat.name
     r.pipes.forEach(x=>{x.sub=r.sub;if(x.size){if(PIPE_STD[r.sub].sizes[x.size])pipeApplyStd(r.sub,x);else{if(!pipeSizes(r).includes(x.size))x.size='';['stdOD','odTol','stdT','tPlus','tMinus','stdL'].forEach(k=>x[k]='')}}});
     dirty();const y=scrollY;render();scrollTo(0,y);
 }
-function pipeTable(r){
+function pipeTable(r){pipeStdUpgrade(r);
   const rows=r.pipes||[];if(!rows.length)return '';
   const S=PIPE_STD[stdKey(r)]||{},v=x=>esc(x==null?'':x);
   return `<table class="sec ptable">

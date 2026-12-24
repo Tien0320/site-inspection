@@ -526,7 +526,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.24-02';
+const APP_VERSION='2026.12.24-03';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -597,13 +597,19 @@ const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
 const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
 /* 材料紀錄所屬系統：有選用所選；沒選時耐燃電線歸消防，其餘歸該材料的第一個系統 */
 const recMatSys=r=>{const L=matSysList(r);if(r.matSys&&L.includes(r.matSys))return r.matSys;if(r.type==='wire'&&/耐燃/.test((r.mat&&r.mat.name)||'')&&L.includes('fire'))return 'fire';return L[0]||''};
-/* 管材可逐列選系統（x.sys；空白＝跟基本資料的系統相同），一張表可同時查 2 個以上系統 */
+/* 管材、電線可逐列選系統（x.sys；空白＝跟基本資料的系統相同），一張表可同時查 2 個以上系統 */
 const rowSys=(r,x)=>x&&x.sys&&matSysList(r).includes(x.sys)?x.sys:recMatSys(r);
-const recSysList=r=>{if(modeOf(r)!=='mat'||r.fitting||!PIPE_GROUPS[r.type]||!(r.pipes||[]).length)return [recMatSys(r)];const S=new Set(r.pipes.map(x=>rowSys(r,x)));return MAT_SYS.filter(k=>S.has(k))};
+const sysRows=r=>r.type==='wire'?r.wires||[]:!r.fitting&&PIPE_GROUPS[r.type]?r.pipes||[]:[];
+const recSysList=r=>{const rs=modeOf(r)==='mat'?sysRows(r):[];if(!rs.length)return [recMatSys(r)];const S=new Set(rs.map(x=>rowSys(r,x)));return MAT_SYS.filter(k=>S.has(k))};
 const sysNames=L=>L.map(k=>cat(k).name).join('、');
 function rowSysField(r,x,n){const L=matSysList(r);if(L.length<2)return '';const c=x.sys&&L.includes(x.sys)?x.sys:r.matSys,opt=k=>`<span class="ic" style="--c:var(--c-${k})">${ICON[k]}</span><span class="nm">${cat(k).name}</span>`;
   return `<div class="isel" data-rsys="${n}"><button type="button" class="isel-b" aria-label="系統" aria-haspopup="listbox" aria-expanded="false" style="--c:${c?`var(--c-${c})`:'var(--line)'}">${c?opt(c):'<span class="nm muted">選系統</span>'}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="isel-l" role="listbox" hidden>${L.map(k=>`<button type="button" role="option" aria-selected="${k===c}" data-v="${k}">${opt(k)}</button>`).join('')}</div></div>`}
+/* 系統下拉的點擊；有處理到就回傳 true */
+function rowSysClick(e,r,rows,redraw){const w=e.target.closest('[data-rsys]');if(!w)return false;const o=e.target.closest('[data-v]'),l=w.querySelector('.isel-l');
+  if(o){const x=rows[+w.dataset.rsys];x.sys=o.dataset.v===r.matSys?'':o.dataset.v;dirty();redraw()}
+  else if(e.target.closest('.isel-b')){l.hidden=!l.hidden;w.querySelector('.isel-b').setAttribute('aria-expanded',String(!l.hidden))}
+  return true}
 document.addEventListener('click',e=>{document.querySelectorAll('[data-rsys] .isel-l:not([hidden])').forEach(l=>{if(!l.parentNode.contains(e.target)){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}})});
 function matSysField(r){const L=matSysList(r);if(L.length<2)return '';if(r.matSys&&!L.includes(r.matSys))r.matSys='';
   const cur_=r.matSys,opt=k=>`<span class="ic" style="--c:var(--c-${k})">${ICON[k]}</span><span class="nm">${cat(k).name}</span>`;
@@ -2088,6 +2094,7 @@ function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit
     const fa=(k,i)=>`<label>${FR_ROWS[i][1]} mm <span data-wj="${k}${n}">${mark(j[k])}</span><input type="text" inputmode="decimal" class="${j[k]===false?'bad':''}" data-wk="act.${k}" data-wn="${n}" value="${esc(x.act[k]||'')}" placeholder="實測"></label>`;
     return `<div class="prow ${j.all===false?'ng':''}">
       <div class="prow-h"><b class="num">${n+1}</b><select data-wk="spec" data-wn="${n}"><option value="">選規格</option>${sp.map(v=>`<option ${v===x.spec?'selected':''}>${v}</option>`).join('')}</select>
+        ${rowSysField(r,x,n)}
         <span class="grow"></span><span data-wres="${n}">${j.all==null?'':j.all?'<span class="chip ok">合格</span>':'<span class="chip ng">不合格</span>'}</span>
         <button type="button" class="btn small danger" data-wdel="${n}">刪除</button></div>
       <div class="pgrid2">
@@ -2107,9 +2114,9 @@ function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit
     const j=wireJudge(x);WIRE_K.forEach((q,i)=>{const m=box.querySelector(`[data-wj="${q}${n}"]`);if(m)m.innerHTML=mark(j[q]);const ip=box.querySelector(`[data-wk="act.${q}"][data-wn="${n}"]`);if(ip)ip.classList.toggle('bad',j[q]===false);const rg=box.querySelector(`[data-wr="${q}${n}"]`);if(rg)rg.textContent=wireRange(x,i)?'允許 '+wireRange(x,i):''});
     const rs=box.querySelector(`[data-wres="${n}"]`);if(rs)rs.innerHTML=j.all==null?'':j.all?'<span class="chip ok">合格</span>':'<span class="chip ng">不合格</span>';dirty()};
   box.onchange=e=>{const k=e.target.dataset.wk;if(k&&k.startsWith('act.')){const x=r.wires[+e.target.dataset.wn],q=k.slice(4);if(wireJudge(x)[q]===false)toast(`⚠ ${FR_ROWS[WIRE_K.indexOf(q)][1]} 超出允許範圍，請確認`)}};
-  box.onclick=e=>{const d=e.target.closest('[data-wdel]');if(!d)return;if(!d.dataset.arm){d.dataset.arm='1';d.textContent='確定？';setTimeout(()=>{if(d.isConnected){d.dataset.arm='';d.textContent='刪除'}},2500);return}
+  box.onclick=e=>{if(rowSysClick(e,r,r.wires,renderWireRows))return;const d=e.target.closest('[data-wdel]');if(!d)return;if(!d.dataset.arm){d.dataset.arm='1';d.textContent='確定？';setTimeout(()=>{if(d.isConnected){d.dataset.arm='';d.textContent='刪除'}},2500);return}
     const [g]=r.wires.splice(+d.dataset.wdel,1);orphan([g.id]);renderWireRows();renderPhotos();dirty()};
-  const a=$('#addWire');if(a)a.onclick=()=>{const last=r.wires[r.wires.length-1],w=newWire();if(last)w.brand=last.brand;r.wires.push(w);renderWireRows();dirty()};
+  const a=$('#addWire');if(a)a.onclick=()=>{const last=r.wires[r.wires.length-1],w=newWire();if(last){w.brand=last.brand;if(last.sys)w.sys=last.sys}r.wires.push(w);renderWireRows();dirty()};
 }
 function wireSheet(r){
   wireStdUpgrade(r);
@@ -2117,11 +2124,11 @@ function wireSheet(r){
   const rows=r.wires.map(x=>{const st=wireStd(x),j=wireJudge(x);
     const std=[`廠牌:${v(x.brand)}`,`規格:${v(x.spec)}`,...WIRE_K.map((k,i)=>st[i]==null?'':`${FR_ROWS[i][1]}:${fx1(st[i])}mm（${wireRange(x,i)}）`).filter(Boolean),'外觀:無破損'].join('<br>');
     const got=[cb(!!x.brand,'廠牌:'+v(x.brand)),cb(!!x.spec,'規格:'+v(x.spec)),...WIRE_K.map((k,i)=>st[i]==null?'':`${FR_ROWS[i][1]}:${ul(x.act&&x.act[k])}mm${j[k]===false?' ×':''}`).filter(Boolean),cb(!!x.print,'外觀打印:')+(x.print?'<br>'+v(x.print):'')].join('<br>');
-    return `<tr><td class="c">${v(r.mat.name)}<br>${v(x.spec)}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`}).join('');
+    return `<tr><td class="c">${v(r.mat.name)}<br>${v(x.spec)}${recSysList(r).length>1?`<br>【${cat(rowSys(r,x)).name}】`:''}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`}).join('');
   return sheet55(r,r.mat.name||'電線',rows);
 }
 function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
-  const item=(r.mat&&r.mat.use)||withSys(r,`${r.mat.name||'電線'}`),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
+  const item=(r.mat&&r.mat.use)||(x&&recSysList(r).length>1?`${cat(rowSys(r,x)).name}系統 ${r.mat.name||'電線'}`:withSys(r,`${r.mat.name||'電線'}`)),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
   if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/)};if(!x)return null;
   const t=wireTag(r,p),st=wireStd(x),a=x.act||{};const i=WIRE_K.findIndex((k,ii)=>FR_ROWS[ii][1]===t);
   let desc;
@@ -2434,11 +2441,7 @@ function renderPipeRows(){
   };
   box.onchange=e=>{const el=e.target,k=el.dataset.pk;if(!['od','t','len'].includes(k))return;
     const row=r.pipes[+el.dataset.pn],j=pipeJudge(row);if(j[k]===false)toast(`⚠ 第 ${+el.dataset.pn+1} 種管材${{od:'外徑',t:'厚度',len:'長度'}[k]}不符公差，請確認`)};
-  box.onclick=e=>{const w=e.target.closest('[data-rsys]');
-    if(w){const o=e.target.closest('[data-v]'),l=w.querySelector('.isel-l');
-      if(o){const x=r.pipes[+w.dataset.rsys];x.sys=o.dataset.v===r.matSys?'':o.dataset.v;dirty();renderPipeRows()}
-      else if(e.target.closest('.isel-b')){l.hidden=!l.hidden;w.querySelector('.isel-b').setAttribute('aria-expanded',String(!l.hidden))}
-      return}
+  box.onclick=e=>{if(rowSysClick(e,r,r.pipes,renderPipeRows))return;
     const b=e.target.closest('[data-pdel]');if(!b)return;
     if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定？';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='刪除'}},2500);return}
     r.pipes.splice(+b.dataset.pdel,1);renderPipeRows();dirty()};

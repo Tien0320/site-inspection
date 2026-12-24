@@ -526,7 +526,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.24-01';
+const APP_VERSION='2026.12.24-02';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -2246,10 +2246,10 @@ const psi=v=>v?(/^(56|63|75|90|110|160)$/.test(v)?`D${v}`:/^E\d+$/.test(v)?`${v}
 const odTxt=x=>x.stdOD?`${x.stdOD}mm${x.odTol!==''&&x.odTol!=null?'±'+x.odTol+'mm':''}`:'';
 const thkTxt=x=>x.stdT?`${x.stdT}mm${x.tPlus!==''&&x.tPlus!=null?'+'+x.tPlus+'mm':''}${x.tMinus&&+x.tMinus?'-'+x.tMinus+'mm':''}`:'';
 const lenTxt=x=>x.stdL?`${r2(num(x.stdL)*100)}cm`:'';
-const pipeUse=r=>(r.mat&&r.mat.use)||(r.type==='emt'?'EMT電線導管':r.type==='hdpe'?'虹吸排水系統用管':r.type==='gi'?'消防':stdKey(r)==='pvcE'?'電線導管':'排水系統用管');
+const pipeUse=r=>(r.mat&&r.mat.use&&!(r.type==='pvc'&&r.mat.use.trim()==='電線導管')?r.mat.use:'')||(r.type==='emt'?'EMT電線導管':r.type==='hdpe'?'虹吸排水系統用管':r.type==='gi'?'消防':stdKey(r)==='pvcE'||(r.mat&&r.mat.use)?'電氣系統用管':'排水系統用管');
 /* 照片查驗項目：該列系統與基本資料不同（或一表多系統）時，依該列系統寫 */
 const rowUse=(r,x)=>{if(!x)return pipeUse(r);const k=rowSys(r,x),same=k===recMatSys(r);if(same&&(recSysList(r).length<2||(r.mat&&r.mat.use)))return pipeUse(r);
-  return r.type==='gi'?cat(k).name:r.type==='emt'?`${cat(k).name}系統 EMT電線導管`:r.type==='pvc'?(k==='elec'||rowKey(r,x)==='pvcE'?'電線導管':'排水系統用管'):pipeUse(r)};
+  return r.type==='gi'?cat(k).name:r.type==='emt'?`${cat(k).name}系統 EMT電線導管`:r.type==='pvc'?(k==='elec'||rowKey(r,x)==='pvcE'?'電氣系統用管':'排水系統用管'):pipeUse(r)};
 const giItem=(r,x)=>`${rowUse(r,x).replace(/用?鍍鋅鋼管$/,'')}用鍍鋅鋼管`;
 function phTag(r,p){if(p.tag)return p.tag;const row=(r.pipes||[]).find(x=>x.id===p.ref);if(!row)return '';
   const un=bySeq(r).filter(q=>q.ref===p.ref&&!q.tag),used=new Set(bySeq(r).filter(q=>q.ref===p.ref&&q.tag).map(q=>q.tag)),free=PIPE_TAGS.filter(t=>!used.has(t));
@@ -2257,7 +2257,7 @@ function phTag(r,p){if(p.tag)return p.tag;const row=(r.pipes||[]).find(x=>x.id==
 function pipePhStrip(r,x){const list=sortedPhotos(r).filter(p=>p.ref===x.id);
   return `<div class="phstrip">${list.map(p=>`<div class="pht">${p.src?`<img src="${p.src}" alt="照片 ${phNo(r,p)}">`:`<span class="w">載入中</span>`}<b>${phNo(r,p)} ${esc(phTag(r,p))}</b><button type="button" data-phdel="${p.id}" aria-label="刪除照片">✕</button></div>`).join('')}</div>
     <div class="opts" style="margin-top:6px">${PIPE_TAGS.map(t=>`<label class="opt">＋${t}<input type="file" accept="image/*" hidden data-phref="${x.id}" data-phtag="${t}"></label>`).join('')}</div>`}
-const pvcSheetName=u=>{u=u.replace(/系統用管$/,'');if(/PVC/i.test(u))return u;return `PVC ${/管/.test(u)?u:u+'管'}`};
+const pvcSheetName=u=>{if(u==='電氣系統用管')return 'PVC 電線導管';u=u.replace(/系統用管$/,'');if(/PVC/i.test(u))return u;return `PVC ${/管/.test(u)?u:u+'管'}`};
 const inQ=x=>{const v=String(x.inQty||'').trim();const m=v.match(/^([\d.]+)\s*[mM]?$/);return m?m[1]+'m':v};
 const mz=(v,u)=>` 實測:${v?v+u:''}`;
 function pipePhotoText(r,p){pipeStdUpgrade(r);

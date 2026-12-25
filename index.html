@@ -323,6 +323,9 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 .prow.ng{border-color:var(--ng)}
 .prow-h{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .prow-h select{width:auto;min-height:38px;padding:6px 8px}
+.isel-l .ck{margin-left:auto;width:20px;height:20px;flex:none;border:2px solid var(--ink-2);border-radius:5px;display:grid;place-items:center;font-size:13px;line-height:1}
+.isel-l [aria-selected="true"] .ck{background:var(--accent);border-color:var(--accent);color:#fff}
+.isel-l [aria-selected="true"] .ck::after{content:"✓"}
 .prow-h .isel-b{width:auto;min-height:38px;padding:3px 30px 3px 6px;border-radius:8px}
 .prow-h .isel .ic{width:26px;height:26px}
 .prow-h .isel-b .chev{right:8px;width:15px;height:15px}
@@ -526,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.24-03';
+const APP_VERSION='2026.12.25-01';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -597,24 +600,32 @@ const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
 const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
 /* 材料紀錄所屬系統：有選用所選；沒選時耐燃電線歸消防，其餘歸該材料的第一個系統 */
 const recMatSys=r=>{const L=matSysList(r);if(r.matSys&&L.includes(r.matSys))return r.matSys;if(r.type==='wire'&&/耐燃/.test((r.mat&&r.mat.name)||'')&&L.includes('fire'))return 'fire';return L[0]||''};
-/* 管材、電線可逐列選系統（x.sys；空白＝跟基本資料的系統相同），一張表可同時查 2 個以上系統 */
-const rowSys=(r,x)=>x&&x.sys&&matSysList(r).includes(x.sys)?x.sys:recMatSys(r);
+/* 系統可複選：基本資料 r.matSysAll（r.matSys＝第一個）；管材、電線每列 x.sysL（空白＝跟基本資料相同） */
+const hdrOwn=r=>{const L=matSysList(r),a=(r.matSysAll||[]).filter(k=>L.includes(k));return a.includes(r.matSys)?a:L.includes(r.matSys)?[r.matSys]:[]};
+const hdrSys=r=>{const a=hdrOwn(r);return a.length?a:[recMatSys(r)]};
+const rowOwn=(r,x)=>{const L=matSysList(r);return ((x&&x.sysL&&x.sysL.length?x.sysL:x&&x.sys?[x.sys]:[])).filter(k=>L.includes(k))};
+const rowSys=(r,x)=>{const a=rowOwn(r,x);return a.length?a:hdrSys(r)};
+/* 表單上各列要標的系統：每列都屬於全部系統時不用標 */
+const rowSysTag=(r,x)=>{const n=recSysList(r).length;return n>1&&sysRows(r).some(q=>rowSys(r,q).length<n)?sysNames(rowSys(r,x)):''};
+const toggleSys=(a,k)=>{const n=MAT_SYS.filter(q=>a.includes(q)!==(q===k));if(!n.length)toast('至少要選一個系統');return n.length?n:a};
 const sysRows=r=>r.type==='wire'?r.wires||[]:!r.fitting&&PIPE_GROUPS[r.type]?r.pipes||[]:[];
-const recSysList=r=>{const rs=modeOf(r)==='mat'?sysRows(r):[];if(!rs.length)return [recMatSys(r)];const S=new Set(rs.map(x=>rowSys(r,x)));return MAT_SYS.filter(k=>S.has(k))};
+const recSysList=r=>{const rs=modeOf(r)==='mat'?sysRows(r):[];if(!rs.length)return hdrSys(r);const S=new Set(rs.flatMap(x=>rowSys(r,x)));return MAT_SYS.filter(k=>S.has(k))};
 const sysNames=L=>L.map(k=>cat(k).name).join('、');
-function rowSysField(r,x,n){const L=matSysList(r);if(L.length<2)return '';const c=x.sys&&L.includes(x.sys)?x.sys:r.matSys,opt=k=>`<span class="ic" style="--c:var(--c-${k})">${ICON[k]}</span><span class="nm">${cat(k).name}</span>`;
-  return `<div class="isel" data-rsys="${n}"><button type="button" class="isel-b" aria-label="系統" aria-haspopup="listbox" aria-expanded="false" style="--c:${c?`var(--c-${c})`:'var(--line)'}">${c?opt(c):'<span class="nm muted">選系統</span>'}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="isel-l" role="listbox" hidden>${L.map(k=>`<button type="button" role="option" aria-selected="${k===c}" data-v="${k}">${opt(k)}</button>`).join('')}</div></div>`}
-/* 系統下拉的點擊；有處理到就回傳 true */
-function rowSysClick(e,r,rows,redraw){const w=e.target.closest('[data-rsys]');if(!w)return false;const o=e.target.closest('[data-v]'),l=w.querySelector('.isel-l');
-  if(o){const x=rows[+w.dataset.rsys];x.sys=o.dataset.v===r.matSys?'':o.dataset.v;dirty();redraw()}
-  else if(e.target.closest('.isel-b')){l.hidden=!l.hidden;w.querySelector('.isel-b').setAttribute('aria-expanded',String(!l.hidden))}
+function iselHTML(attr,L,a,ph){const ic=k=>`<span class="ic" style="--c:var(--c-${k})">${ICON[k]}</span>`;
+  return `<div class="isel" ${attr}><button type="button" class="isel-b" aria-label="系統（可複選）" aria-haspopup="listbox" aria-expanded="false" style="--c:${a.length?`var(--c-${a[0]})`:'var(--line)'}">${a.length?a.map(ic).join('')+`<span class="nm">${sysNames(a)}</span>`:`<span class="nm muted">${ph}</span>`}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="isel-l" role="listbox" aria-multiselectable="true" hidden>${L.map(k=>`<button type="button" role="option" aria-selected="${a.includes(k)}" data-v="${k}">${ic(k)}<span class="nm">${cat(k).name}</span><span class="ck"></span></button>`).join('')}</div></div>`}
+function rowSysField(r,x,n){const L=matSysList(r);if(L.length<2)return '';const o=rowOwn(r,x);return iselHTML(`data-rsys="${n}"`,L,o.length?o:hdrOwn(r),'選系統')}
+/* 系統下拉的點擊（可複選，選完點旁邊收起）；有處理到就回傳 true */
+function rowSysClick(e,r,rows,redraw){const w=e.target.closest('[data-rsys]');if(!w)return false;const o=e.target.closest('[data-v]'),n=w.dataset.rsys;
+  const show=(q,on)=>{q.querySelector('.isel-l').hidden=!on;q.querySelector('.isel-b').setAttribute('aria-expanded',String(on))};
+  if(o){const x=rows[+n],h=hdrOwn(r),a=rowOwn(r,x),t=toggleSys(a.length?a:h,o.dataset.v);
+    if(t.join()===h.join()){x.sysL=[];x.sys=''}else{x.sysL=t;x.sys=t[0]}
+    dirty();redraw();const q=document.querySelector(`[data-rsys="${n}"]`);if(q)show(q,true)}
+  else if(e.target.closest('.isel-b'))show(w,w.querySelector('.isel-l').hidden);
   return true}
-document.addEventListener('click',e=>{document.querySelectorAll('[data-rsys] .isel-l:not([hidden])').forEach(l=>{if(!l.parentNode.contains(e.target)){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}})});
+document.addEventListener('click',e=>{if(!e.target.isConnected)return;document.querySelectorAll('[data-rsys] .isel-l:not([hidden])').forEach(l=>{if(!l.parentNode.contains(e.target)){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}})});
 function matSysField(r){const L=matSysList(r);if(L.length<2)return '';if(r.matSys&&!L.includes(r.matSys))r.matSys='';
-  const cur_=r.matSys,opt=k=>`<span class="ic" style="--c:var(--c-${k})">${ICON[k]}</span><span class="nm">${cat(k).name}</span>`;
-  return `<div class="field"><span>系統</span><div class="isel" id="m_sys"><button type="button" class="isel-b" aria-haspopup="listbox" aria-expanded="false" style="--c:${cur_?`var(--c-${cur_})`:'var(--line)'}">${cur_?opt(cur_):'<span class="nm muted">請選擇系統</span>'}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="isel-l" role="listbox" hidden>${L.map(k=>`<button type="button" role="option" aria-selected="${k===cur_}" data-v="${k}">${opt(k)}</button>`).join('')}</div></div></div>`}
+  return `<div class="field"><span>系統（可複選）</span>${iselHTML('id="m_sys"',L,hdrOwn(r),'請選擇系統')}</div>`}
 const MAT_ICON = {
   pvc:null,gi:null,
   pipe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a4 4 0 014 4v8M3 15h9a2 2 0 012 2v4"/></svg>',
@@ -1214,7 +1225,7 @@ function viewRec(id){
     <div id="pipeRows" class="prows"></div>
     <button class="btn primary" id="addPipe" type="button" style="width:100%;margin-top:10px">＋ 新增一種管徑</button>
     <p class="muted" style="margin:6px 0 0">選好管徑會自動帶入 CNS 標準外徑、厚度與公差（可修改）；廠牌與外觀打印依管徑各自記住。實測值超出公差會標紅並提醒。</p></section>`:''}
-  ${isFrWire(r)?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">${esc(r.mat.name)}量測　標準值／實際值</p></div><div id="wireRows" class="prows"></div>
+  ${isFrWire(r)?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">${r.type==='wire'?'電線電纜':esc(r.mat.name)}量測　標準值／實際值</p></div><div id="wireRows" class="prows"></div>
     <button class="btn primary" id="addWire" type="button" style="width:100%;margin-top:10px">＋ 新增一種規格</button>
     <p class="muted" style="margin:6px 0 0">選好規格會自動帶入標準值（可修改）；實測值超出允許範圍會標紅並提醒。</p></section>`:''}
   ${modeOf(r)==='mat'&&r.type==='duct'?`<section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">風管量測</p></div><div id="ductRows" class="prows"></div>
@@ -1250,10 +1261,10 @@ function viewRec(id){
   if($('#m_sys')){const w=$('#m_sys'),bt=w.querySelector('.isel-b'),ls=w.querySelector('.isel-l'),close=()=>{ls.hidden=true;bt.setAttribute('aria-expanded','false');document.removeEventListener('click',out,true)},out=e=>{if(!w.contains(e.target))close()};
     bt.onclick=()=>{if(ls.hidden){ls.hidden=false;bt.setAttribute('aria-expanded','true');document.addEventListener('click',out,true)}else close()};
     w.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
-  if($('#m_sys'))$('#m_sys').querySelector('.isel-l').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;r.matSys=b.dataset.v;
-    if(r.type==='wire'){const nm=r.matSys==='fire'?(/耐燃/.test(r.mat.name||'')?r.mat.name:'XLPE(PVC)被覆耐燃電纜'):'600V PVC絕緣電線(IV)';if(r.mat.name!==nm){r.mat.name=nm;(r.wires||[]).forEach(x=>{if(!WIRE_KINDS[nm].includes(x.spec)){x.spec='';x.std={}}})}}
-    dirty();const y=scrollY;render();scrollTo(0,y)});
-  if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{r.mat.name=e.target.value;(r.wires||[]).forEach(x=>{if(!WIRE_KINDS[r.mat.name].includes(x.spec)){x.spec='';x.std={}}});dirty();const y=scrollY;render();scrollTo(0,y)});
+  if($('#m_sys'))$('#m_sys').querySelector('.isel-l').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const t=toggleSys(hdrOwn(r),b.dataset.v);r.matSysAll=t;r.matSys=t[0];
+    if(r.type==='wire'){const fire=/耐燃/.test(r.mat.name||'');if(t.join()==='fire'&&!fire)setWireMat(r,'XLPE(PVC)被覆耐燃電纜');else if(!t.includes('fire')&&fire)setWireMat(r,'600V PVC絕緣電線(IV)')}
+    dirty();const y=scrollY;render();scrollTo(0,y);const q=$('#m_sys');if(q)q.querySelector('.isel-b').click()});
+  if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{setWireMat(r,e.target.value);dirty();const y=scrollY;render();scrollTo(0,y)});
   if(r.type==='duct'&&$('#m_name'))$('#m_name').addEventListener('change',e=>{setDuctKind(r,e.target.value);const y=scrollY;render();scrollTo(0,y)});
   bind('#f_defect','defect');bind('#f_fix','fix');bind('#f_rdate','recheckDate');bind('#f_recheck','recheck');bind('#f_remark','remark');
   $('#allOk').onclick=()=>{r.items.forEach(i=>{if(!i.result)i.result='ok'});renderItems();dirty()};
@@ -2087,16 +2098,17 @@ function wirePhStrip(r,x){const list=sortedPhotos(r).filter(p=>p.ref===x.id);
     <div class="opts" style="margin-top:6px">${WIRE_TAGS.map(t=>`<label class="opt">＋${t}<input type="file" accept="image/*" hidden data-phref="${x.id}" data-phtag="${t}"></label>`).join('')}</div>`}
 /* 舊版型錄標準值 → 自動更新為送審附表值（只在未手改時） */
 const WIRE_OLD_STD={'1.25mm²×2C×200M':[1.35,0.8,1.5,11],'1.6mm²×1C×200M':[1.6,0.8,1.5,7]};
-function wireStdUpgrade(r){let ch=false;(r.wires||[]).forEach(x=>{const ns=wireSpecFix(x.spec);if(ns!==(x.spec||'')){x.spec=ns;ch=true}const o=WIRE_OLD_STD[x.spec];if(!o)return;const cur_=wireStd(x);if(o.every((v,i)=>cur_[i]===v)){const st=frStd(x.spec,r.mat.name);if(st){WIRE_K.forEach((k,i)=>{x.std[k]=st[i]==null?'':String(st[i])});ch=true}}});return ch}
-function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit(r);if(wireStdUpgrade(r))dirty();const sp=WIRE_KINDS[r.mat.name]||[];
+function wireStdUpgrade(r){let ch=false;(r.wires||[]).forEach(x=>{const ns=wireSpecFix(x.spec);if(ns!==(x.spec||'')){x.spec=ns;ch=true}const o=WIRE_OLD_STD[x.spec];if(!o)return;const cur_=wireStd(x);if(o.every((v,i)=>cur_[i]===v)){const st=frStd(x.spec,wireMat(r,x));if(st){WIRE_K.forEach((k,i)=>{x.std[k]=st[i]==null?'':String(st[i])});ch=true}}});return ch}
+function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit(r);if(wireStdUpgrade(r))dirty();
   box.innerHTML=r.wires.length?r.wires.map((x,n)=>{const j=wireJudge(x);x.std=x.std||{};x.act=x.act||{};
     const fs=k=>`<input type="text" inputmode="decimal" data-wk="std.${k}" data-wn="${n}" value="${esc(x.std[k]||'')}">`;
     const fa=(k,i)=>`<label>${FR_ROWS[i][1]} mm <span data-wj="${k}${n}">${mark(j[k])}</span><input type="text" inputmode="decimal" class="${j[k]===false?'bad':''}" data-wk="act.${k}" data-wn="${n}" value="${esc(x.act[k]||'')}" placeholder="實測"></label>`;
     return `<div class="prow ${j.all===false?'ng':''}">
-      <div class="prow-h"><b class="num">${n+1}</b><select data-wk="spec" data-wn="${n}"><option value="">選規格</option>${sp.map(v=>`<option ${v===x.spec?'selected':''}>${v}</option>`).join('')}</select>
+      <div class="prow-h"><b class="num">${n+1}</b><select data-wk="spec" data-wn="${n}"><option value="">選規格</option>${wireSpecOpts(r,x)}</select>
         ${rowSysField(r,x,n)}
         <span class="grow"></span><span data-wres="${n}">${j.all==null?'':j.all?'<span class="chip ok">合格</span>':'<span class="chip ng">不合格</span>'}</span>
         <button type="button" class="btn small danger" data-wdel="${n}">刪除</button></div>
+      ${x.spec?`<div class="muted small">${esc(wireMat(r,x))}</div>`:''}
       <div class="pgrid2">
         <div class="pcol"><span class="muted">標準值</span>${WIRE_K.map((k,i)=>`<label>${FR_ROWS[i][1]} mm${fs(k)}</label>`).join('')}</div>
         <div class="pcol"><span class="muted">實際值</span>${WIRE_K.map((k,i)=>fa(k,i)).join('')}
@@ -2109,14 +2121,14 @@ function renderWireRows(){const r=cur,box=$('#wireRows');if(!box)return;wireInit
       </div>
       <div class="fld"><span>此規格照片（依序：${WIRE_TAGS.join('、')}）</span>${wirePhStrip(r,x)}</div></div>`}).join(''):'<div class="empty">尚無規格，按「新增一種規格」。</div>';
   box.oninput=e=>{const el=e.target,k=el.dataset.wk;if(!k)return;const n=+el.dataset.wn,x=r.wires[n];if(!x)return;
-    if(k==='spec'){x.spec=el.value;const st=frStd(x.spec,r.mat.name);x.std={};if(st)WIRE_K.forEach((q,i)=>{x.std[q]=st[i]==null?'':String(st[i])});const pr=WIRE_PRINT[r.mat.name+'|'+x.spec];if(pr&&(!x.print||Object.values(WIRE_PRINT).includes(x.print)))x.print=pr;else if(!pr&&Object.values(WIRE_PRINT).includes(x.print))x.print='';renderWireRows();dirty();return}
+    if(k==='spec'){const [mk,sp]=el.value.split('|');x.spec=sp||'';if(sp)x.mat=mk===r.mat.name?'':mk;const st=frStd(x.spec,wireMat(r,x));x.std={};if(st)WIRE_K.forEach((q,i)=>{x.std[q]=st[i]==null?'':String(st[i])});const pr=WIRE_PRINT[wireMat(r,x)+'|'+x.spec];if(pr&&(!x.print||Object.values(WIRE_PRINT).includes(x.print)))x.print=pr;else if(!pr&&Object.values(WIRE_PRINT).includes(x.print))x.print='';renderWireRows();dirty();return}
     if(k.includes('.')){const [a,b]=k.split('.');x[a]=x[a]||{};x[a][b]=el.value}else x[k]=el.value;
     const j=wireJudge(x);WIRE_K.forEach((q,i)=>{const m=box.querySelector(`[data-wj="${q}${n}"]`);if(m)m.innerHTML=mark(j[q]);const ip=box.querySelector(`[data-wk="act.${q}"][data-wn="${n}"]`);if(ip)ip.classList.toggle('bad',j[q]===false);const rg=box.querySelector(`[data-wr="${q}${n}"]`);if(rg)rg.textContent=wireRange(x,i)?'允許 '+wireRange(x,i):''});
     const rs=box.querySelector(`[data-wres="${n}"]`);if(rs)rs.innerHTML=j.all==null?'':j.all?'<span class="chip ok">合格</span>':'<span class="chip ng">不合格</span>';dirty()};
   box.onchange=e=>{const k=e.target.dataset.wk;if(k&&k.startsWith('act.')){const x=r.wires[+e.target.dataset.wn],q=k.slice(4);if(wireJudge(x)[q]===false)toast(`⚠ ${FR_ROWS[WIRE_K.indexOf(q)][1]} 超出允許範圍，請確認`)}};
   box.onclick=e=>{if(rowSysClick(e,r,r.wires,renderWireRows))return;const d=e.target.closest('[data-wdel]');if(!d)return;if(!d.dataset.arm){d.dataset.arm='1';d.textContent='確定？';setTimeout(()=>{if(d.isConnected){d.dataset.arm='';d.textContent='刪除'}},2500);return}
     const [g]=r.wires.splice(+d.dataset.wdel,1);orphan([g.id]);renderWireRows();renderPhotos();dirty()};
-  const a=$('#addWire');if(a)a.onclick=()=>{const last=r.wires[r.wires.length-1],w=newWire();if(last){w.brand=last.brand;if(last.sys)w.sys=last.sys}r.wires.push(w);renderWireRows();dirty()};
+  const a=$('#addWire');if(a)a.onclick=()=>{const last=r.wires[r.wires.length-1],w=newWire();if(last){w.brand=last.brand;if(last.sys){w.sys=last.sys;w.sysL=[...rowOwn(r,last)]}}r.wires.push(w);renderWireRows();dirty()};
 }
 function wireSheet(r){
   wireStdUpgrade(r);
@@ -2124,19 +2136,29 @@ function wireSheet(r){
   const rows=r.wires.map(x=>{const st=wireStd(x),j=wireJudge(x);
     const std=[`廠牌:${v(x.brand)}`,`規格:${v(x.spec)}`,...WIRE_K.map((k,i)=>st[i]==null?'':`${FR_ROWS[i][1]}:${fx1(st[i])}mm（${wireRange(x,i)}）`).filter(Boolean),'外觀:無破損'].join('<br>');
     const got=[cb(!!x.brand,'廠牌:'+v(x.brand)),cb(!!x.spec,'規格:'+v(x.spec)),...WIRE_K.map((k,i)=>st[i]==null?'':`${FR_ROWS[i][1]}:${ul(x.act&&x.act[k])}mm${j[k]===false?' ×':''}`).filter(Boolean),cb(!!x.print,'外觀打印:')+(x.print?'<br>'+v(x.print):'')].join('<br>');
-    return `<tr><td class="c">${v(r.mat.name)}<br>${v(x.spec)}${recSysList(r).length>1?`<br>【${cat(rowSys(r,x)).name}】`:''}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`}).join('');
-  return sheet55(r,r.mat.name||'電線',rows);
+    return `<tr><td class="c">${v(wireMat(r,x))}<br>${v(x.spec)}${rowSysTag(r,x)?`<br>【${rowSysTag(r,x)}】`:''}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`}).join('');
+  return sheet55(r,wireMats(r),rows);
 }
 function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
-  const item=(r.mat&&r.mat.use)||(x&&recSysList(r).length>1?`${cat(rowSys(r,x)).name}系統 ${r.mat.name||'電線'}`:withSys(r,`${r.mat.name||'電線'}`)),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
+  const item=(r.mat&&r.mat.use)||(x&&recSysList(r).length>1?`${sysNames(rowSys(r,x))}系統 ${wireMat(r,x)||'電線'}`:withSys(r,wireMat(r,x)||'電線')),where=(r.location&&r.location!=='其他'?r.location:MAT_LOC);
   if(p.cap)return {item,where,desc:p.cap.split(/\s+\/\s+|\n/)};if(!x)return null;
   const t=wireTag(r,p),st=wireStd(x),a=x.act||{};const i=WIRE_K.findIndex((k,ii)=>FR_ROWS[ii][1]===t);
   let desc;
   if(i>=0)desc=[`設計值${t}: ${st[i]==null?'':fx1(st[i])+'mm'}`,`實際量測:${a[WIRE_K[i]]?a[WIRE_K[i]]+'mm':''}`];
   else if(t==='外觀打印')desc=['外觀打印:',x.print||''];
-  else desc=[`廠牌:${x.brand||''}`,`規格:${r.mat.name} ${x.spec||''}`,...WIRE_K.map((k,ii)=>st[ii]==null?'':`${FR_ROWS[ii][1]}:${fx1(st[ii])}mm 實測:${a[k]?a[k]+'mm':''}`).filter(Boolean),...(x.inQty?[`進場數量:${inQ(x)}`]:[]),...(x.print?['外觀打印:',x.print]:[])];
+  else desc=[`廠牌:${x.brand||''}`,`規格:${wireMat(r,x)} ${x.spec||''}`,...WIRE_K.map((k,ii)=>st[ii]==null?'':`${FR_ROWS[ii][1]}:${fx1(st[ii])}mm 實測:${a[k]?a[k]+'mm':''}`).filter(Boolean),...(x.inQty?[`進場數量:${inQ(x)}`]:[]),...(x.print?['外觀打印:',x.print]:[])];
   return {item,where,desc:desc.filter(v=>v!=='')}}
 const WIRE_KINDS={'600V PVC絕緣電線(IV)':['2.0mm','3.5mm²','5.5mm²','8mm²'],'XLPE(PVC)被覆耐燃電纜':['1.25mm²×2C×200M','1.6mm²×1C×200M','2.0mm²×1C×200M'],'950℃ XLPE(PVC)被覆耐燃電纜':Object.keys(FR950)};
+/* 每列電線的材料（x.mat；空白＝跟基本資料的材料名稱相同） */
+const wireMat=(r,x)=>x&&WIRE_KINDS[x.mat]?x.mat:(r.mat&&r.mat.name)||'';
+const wireMats=r=>[...new Set((r.wires||[]).map(x=>wireMat(r,x)))].join('、')||(r.mat&&r.mat.name)||'電線';
+/* 換基本資料的材料名稱：已填實測值的列保留原材料，其餘跟著換 */
+function setWireMat(r,nm){const old=r.mat.name;r.mat.name=nm;(r.wires||[]).forEach(x=>{if(x.mat===nm){x.mat='';return}if(x.mat||WIRE_KINDS[nm].includes(x.spec))return;
+  if(x.spec&&WIRE_KINDS[old]&&Object.values(x.act||{}).some(Boolean))x.mat=old;else{x.spec='';x.std={}}})}
+/* 規格選單：依該列系統排材料；只選消防時列耐燃電纜 */
+function wireSpecOpts(r,x){const ks=rowSys(r,x),cur_=wireMat(r,x),all=Object.keys(WIRE_KINDS),fire=all.filter(k=>/耐燃/.test(k)),iv=all.filter(k=>!/耐燃/.test(k));
+  const L=!ks.includes('fire')?[...iv,...fire]:ks.length>1?[...fire,...iv]:[...fire,...(x.spec&&iv.includes(cur_)?[cur_]:[])];
+  return L.map(k=>`<optgroup label="${esc(k)}">${WIRE_KINDS[k].map(v=>`<option value="${esc(k+'|'+v)}" ${k===cur_&&v===x.spec?'selected':''}>${v}</option>`).join('')}</optgroup>`).join('')}
 const WIRE_SPECS=WIRE_KINDS['600V PVC絕緣電線(IV)'];
 function wireMatFields(r){
   r.mat=r.mat||{};if(r.mat.name==='消防-'+'耐燃電線'||r.mat.name==='耐燃電線'||r.mat.name==='XLPE耐燃電線'||r.mat.name==='XLPE(PVC)被覆耐燃電線')r.mat.name='XLPE(PVC)被覆耐燃電纜';if(r.mat.name==='PVC電線')r.mat.name='600V PVC絕緣電線(IV)';if(r.mat.name==='950°C耐燃電纜')r.mat.name='950℃ XLPE(PVC)被覆耐燃電纜';if(!WIRE_KINDS[r.mat.name])r.mat.name=r.matSys==='fire'?'XLPE(PVC)被覆耐燃電纜':'600V PVC絕緣電線(IV)';r.mat.brand='華新麗華';
@@ -2255,8 +2277,8 @@ const thkTxt=x=>x.stdT?`${x.stdT}mm${x.tPlus!==''&&x.tPlus!=null?'+'+x.tPlus+'mm
 const lenTxt=x=>x.stdL?`${r2(num(x.stdL)*100)}cm`:'';
 const pipeUse=r=>(r.mat&&r.mat.use&&!(r.type==='pvc'&&r.mat.use.trim()==='電線導管')?r.mat.use:'')||(r.type==='emt'?'EMT電線導管':r.type==='hdpe'?'虹吸排水系統用管':r.type==='gi'?'消防':stdKey(r)==='pvcE'||(r.mat&&r.mat.use)?'電氣系統用管':'排水系統用管');
 /* 照片查驗項目：該列系統與基本資料不同（或一表多系統）時，依該列系統寫 */
-const rowUse=(r,x)=>{if(!x)return pipeUse(r);const k=rowSys(r,x),same=k===recMatSys(r);if(same&&(recSysList(r).length<2||(r.mat&&r.mat.use)))return pipeUse(r);
-  return r.type==='gi'?cat(k).name:r.type==='emt'?`${cat(k).name}系統 EMT電線導管`:r.type==='pvc'?(k==='elec'||rowKey(r,x)==='pvcE'?'電氣系統用管':'排水系統用管'):pipeUse(r)};
+const rowUse=(r,x)=>{if(!x)return pipeUse(r);const ks=rowSys(r,x),same=ks.join()===hdrSys(r).join();if(same&&(recSysList(r).length<2||(r.mat&&r.mat.use)))return pipeUse(r);
+  return r.type==='gi'?sysNames(ks):r.type==='emt'?`${sysNames(ks)}系統 EMT電線導管`:r.type==='pvc'?(rowKey(r,x)==='pvcE'?'電氣系統用管':ks.map(k=>k==='elec'?'電氣系統用管':'排水系統用管').join('、')):pipeUse(r)};
 const giItem=(r,x)=>`${rowUse(r,x).replace(/用?鍍鋅鋼管$/,'')}用鍍鋅鋼管`;
 function phTag(r,p){if(p.tag)return p.tag;const row=(r.pipes||[]).find(x=>x.id===p.ref);if(!row)return '';
   const un=bySeq(r).filter(q=>q.ref===p.ref&&!q.tag),used=new Set(bySeq(r).filter(q=>q.ref===p.ref&&q.tag).map(q=>q.tag)),free=PIPE_TAGS.filter(t=>!used.has(t));
@@ -2264,7 +2286,7 @@ function phTag(r,p){if(p.tag)return p.tag;const row=(r.pipes||[]).find(x=>x.id==
 function pipePhStrip(r,x){const list=sortedPhotos(r).filter(p=>p.ref===x.id);
   return `<div class="phstrip">${list.map(p=>`<div class="pht">${p.src?`<img src="${p.src}" alt="照片 ${phNo(r,p)}">`:`<span class="w">載入中</span>`}<b>${phNo(r,p)} ${esc(phTag(r,p))}</b><button type="button" data-phdel="${p.id}" aria-label="刪除照片">✕</button></div>`).join('')}</div>
     <div class="opts" style="margin-top:6px">${PIPE_TAGS.map(t=>`<label class="opt">＋${t}<input type="file" accept="image/*" hidden data-phref="${x.id}" data-phtag="${t}"></label>`).join('')}</div>`}
-const pvcSheetName=u=>{if(u==='電氣系統用管')return 'PVC 電線導管';u=u.replace(/系統用管$/,'');if(/PVC/i.test(u))return u;return `PVC ${/管/.test(u)?u:u+'管'}`};
+const pvcSheetName=u=>{if(u.includes('系統用管、'))return u.split('、').map(pvcSheetName).join('、');if(u==='電氣系統用管')return 'PVC 電線導管';u=u.replace(/系統用管$/,'');if(/PVC/i.test(u))return u;return `PVC ${/管/.test(u)?u:u+'管'}`};
 const inQ=x=>{const v=String(x.inQty||'').trim();const m=v.match(/^([\d.]+)\s*[mM]?$/);return m?m[1]+'m':v};
 const mz=(v,u)=>` 實測:${v?v+u:''}`;
 function pipePhotoText(r,p){pipeStdUpgrade(r);
@@ -2301,8 +2323,8 @@ function pipeSheet(r){
   pipeStdUpgrade(r);
   const p=proj(r.projectId)||{},v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,ul=(x,u)=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>${u}`;
   const ks=[...new Set((r.pipes||[]).map(x=>rowKey(r,x)))];
-  const G=r.type==='gi',name=r.type==='emt'?'EMT管':r.type==='hdpe'?'虹吸 HDPE管':G?`鍍鋅鋼管${[...new Set((r.pipes||[]).map(x=>(STD_NAME[rowKey(r,x)]||'').replace('CNS','CNS ')))].join('、')||''} (${[...new Set((r.pipes||[]).map(x=>rowUse(r,x)))].join('、')||pipeUse(r)})`:[...new Set((r.pipes||[]).map(x=>pvcSheetName(rowUse(r,x))))].join('、')||pvcSheetName(pipeUse(r));
-  const multi=recSysList(r).length>1,sysL=x=>multi?`<br>【${cat(rowSys(r,x)).name}】`:'';
+  const G=r.type==='gi',name=r.type==='emt'?'EMT管':r.type==='hdpe'?'虹吸 HDPE管':G?`鍍鋅鋼管${[...new Set((r.pipes||[]).map(x=>(STD_NAME[rowKey(r,x)]||'').replace('CNS','CNS ')))].join('、')||''} (${[...new Set((r.pipes||[]).map(x=>rowUse(r,x)))].join('、')||pipeUse(r)})`:[...new Set((r.pipes||[]).flatMap(x=>pvcSheetName(rowUse(r,x)).split('、')))].join('、')||pvcSheetName(pipeUse(r));
+  const sysL=x=>rowSysTag(r,x)?`<br>【${rowSysTag(r,x)}】`:'';
   const rows=(r.pipes||[]).map(x=>{const k=rowKey(r,x),j=pipeJudge(x),S=PIPE_STD[k]||{};
     if(S.hdpe){const sp=hdIn(x.size)||(x.size?'D'+v(x.size):'');
       const std=[`廠牌:${v(x.brand)}`,`標準:CNS2456`,`規格:${sp}`,`材質:HDPE`,`外徑:${odTxt(x)}`,`內徑:${hdID(x)}`,`壁厚:${thkTxt(x)}`,`長度:${lenTxt(x)}`,`外觀打印:${v(x.print)}`].join('<br>');
@@ -2445,7 +2467,7 @@ function renderPipeRows(){
     const b=e.target.closest('[data-pdel]');if(!b)return;
     if(!b.dataset.arm){b.dataset.arm='1';b.textContent='確定？';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='刪除'}},2500);return}
     r.pipes.splice(+b.dataset.pdel,1);renderPipeRows();dirty()};
-  const add=$('#addPipe');if(add)add.onclick=()=>{const last=r.pipes[r.pipes.length-1];const nr=newPipeRow(last?rowKey(r,last):stdKey(r));if(last&&last.sys)nr.sys=last.sys;r.pipes.push(nr);renderPipeRows();dirty()};
+  const add=$('#addPipe');if(add)add.onclick=()=>{const last=r.pipes[r.pipes.length-1];const nr=newPipeRow(last?rowKey(r,last):stdKey(r));if(last&&last.sys){nr.sys=last.sys;nr.sysL=[...rowOwn(r,last)]}r.pipes.push(nr);renderPipeRows();dirty()};
   const sub=$('#pipeSub');if(sub)sub.onchange=e=>setPipeSub(r,e.target.value);
   bindMatName(r);
 }
@@ -2474,7 +2496,7 @@ function pipeTable(r){pipeStdUpgrade(r);
     <tr><th rowspan="2">標稱</th><th rowspan="2">管色</th><th colspan="3">標準值</th><th colspan="4">實際值</th><th rowspan="2">判定</th></tr>
     <tr><th>外徑(mm)</th><th>厚度(mm)</th><th>長度</th><th>外徑(mm)</th><th>厚度(mm)</th><th>長度(cm)</th><th>進場數量</th></tr>
     ${rows.map(x=>{const j=pipeJudge(x);return `<tr>
-      <td class="c">${x.size?v(x.size)+' 吋':''}${recSysList(r).length>1?`<br>${cat(rowSys(r,x)).name}`:''}</td>
+      <td class="c">${x.size?v(x.size)+' 吋':''}${rowSysTag(r,x)?`<br>${rowSysTag(r,x)}`:''}</td>
       <td class="c small">${S.pvc?['橘','灰'].map(c=>`${x.color===c?'■':'□'}${c}`).join('<br>'):'—'}</td>
       <td class="c">${x.stdOD?`${v(x.stdOD)}±${v(x.odTol)}`:''}</td>
       <td class="c small">${v(tolTxt(x))}</td>

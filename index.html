@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.25-04';
+const APP_VERSION='2026.12.25-05';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -2080,7 +2080,7 @@ function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec,r.mat.na
 const WIRE_TAGS=['總覽','導體外徑','絕緣厚度','被覆厚度','完成外徑','外觀打印'];
 const WIRE_K=['cond','ins','sh','od'];
 /* 電線外觀打印（依規格自動帶入） */
-const WIRE_PRINT={'600V PVC絕緣電線(IV)|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','600V PVC絕緣電線(IV)|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026','XLPE(PVC)被覆耐燃電纜|1.25mm²×2C×200M':'600V CV鋁箔銅網遮蔽耐熱 1.25mm2x2C','600V 380℃ CV鋁箔銅網遮蔽耐熱電纜|1.25mm²×2C×200M':'600V CV鋁箔銅網遮蔽耐熱 1.25mm2x2C','XLPE(PVC)被覆耐燃電纜|1.6mm²×1C×200M':'600V 380℃ HR-CV 1.6mm x 1C WALSIN LIHWA 2026 HR-9605'};
+const WIRE_PRINT={'600V PVC絕緣電線(IV)|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','600V PVC絕緣電線(IV)|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026','XLPE(PVC)被覆耐燃電纜|1.25mm²×2C×200M':'600V 380℃ HR-CV 1.25mm2 x 2C WALSIN LIHWA 2026 HR-9605 (SLAB)','600V 380℃ CV鋁箔銅網遮蔽耐熱電纜|1.25mm²×2C×200M':'600V 380℃ HR-CV 1.25mm2 x 2C WALSIN LIHWA 2026 HR-9605 (SLAB)','XLPE(PVC)被覆耐燃電纜|1.6mm²×1C×200M':'600V 380℃ HR-CV 1.6mm x 1C WALSIN LIHWA 2026 HR-9605'};
 const newWire=()=>({id:uid(),spec:'',brand:'華新麗華',std:{},act:{},qty:'',inQty:'',print:''});
 /* 舊規格 1200M／2000M 一律改為 200M */
 const wireSpecFix=v=>String(v||'').replace(/×(1200|2000)M$/,'×200M');
@@ -2150,8 +2150,9 @@ function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
   return {item,where,desc:desc.filter(v=>v!=='')}}
 const WIRE_KINDS={'600V PVC絕緣電線(IV)':['2.0mm','3.5mm²','5.5mm²','8mm²'],'XLPE(PVC)被覆耐燃電纜':['1.25mm²×2C×200M','1.6mm²×1C×200M','2.0mm²×1C×200M'],'600V 380℃ CV鋁箔銅網遮蔽耐熱電纜':['1.25mm²×2C×200M'],'950℃ XLPE(PVC)被覆耐燃電纜':Object.keys(FR950)};
 /* 每列電線的材料（x.mat；空白＝跟基本資料的材料名稱相同） */
-/* 舊名稱（未含 380℃）→ 新名稱；有改到就回傳 true */
-function wireNameFix(r){const O='600V CV鋁箔銅網遮蔽耐熱電纜',N='600V 380℃ CV鋁箔銅網遮蔽耐熱電纜';let ch=false;[[r.mat,'name'],...(r.wires||[]).map(x=>[x,'mat'])].forEach(([o,k])=>{if(o&&o[k]===O){o[k]=N;ch=true}});return ch}
+/* 舊名稱（未含 380℃）→ 新名稱，舊的自動印字 → 線身實際印字；有改到就回傳 true */
+function wireNameFix(r){const O='600V CV鋁箔銅網遮蔽耐熱電纜',N='600V 380℃ CV鋁箔銅網遮蔽耐熱電纜';let ch=false;[[r.mat,'name'],...(r.wires||[]).map(x=>[x,'mat'])].forEach(([o,k])=>{if(o&&o[k]===O){o[k]=N;ch=true}});
+  (r.wires||[]).forEach(x=>{if(x.print==='600V CV鋁箔銅網遮蔽耐熱 1.25mm2x2C'){x.print='600V 380℃ HR-CV 1.25mm2 x 2C WALSIN LIHWA 2026 HR-9605 (SLAB)';ch=true}});return ch}
 const wireMat=(r,x)=>x&&WIRE_KINDS[x.mat]?x.mat:(r.mat&&r.mat.name)||'';
 const wireMats=r=>[...new Set((r.wires||[]).map(x=>wireMat(r,x)))].join('、')||(r.mat&&r.mat.name)||'電線';
 /* 換基本資料的材料名稱：已填實測值的列保留原材料，其餘跟著換 */

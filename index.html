@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.25-01';
+const APP_VERSION='2026.12.25-02';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -2080,7 +2080,7 @@ function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec,r.mat.na
 const WIRE_TAGS=['總覽','導體外徑','絕緣厚度','被覆厚度','完成外徑','外觀打印'];
 const WIRE_K=['cond','ins','sh','od'];
 /* 電線外觀打印（依規格自動帶入） */
-const WIRE_PRINT={'600V PVC絕緣電線(IV)|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','600V PVC絕緣電線(IV)|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026','XLPE(PVC)被覆耐燃電纜|1.6mm²×1C×200M':'600V 380℃ HR-CV 1.6mm x 1C WALSIN LIHWA 2026 HR-9605'};
+const WIRE_PRINT={'600V PVC絕緣電線(IV)|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','600V PVC絕緣電線(IV)|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026','XLPE(PVC)被覆耐燃電纜|1.25mm²×2C×200M':'600V CV鋁箔銅網遮蔽耐熱 1.25mm2x2C','XLPE(PVC)被覆耐燃電纜|1.6mm²×1C×200M':'600V 380℃ HR-CV 1.6mm x 1C WALSIN LIHWA 2026 HR-9605'};
 const newWire=()=>({id:uid(),spec:'',brand:'華新麗華',std:{},act:{},qty:'',inQty:'',print:''});
 /* 舊規格 1200M／2000M 一律改為 200M */
 const wireSpecFix=v=>String(v||'').replace(/×(1200|2000)M$/,'×200M');

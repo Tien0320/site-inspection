@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.25-05';
+const APP_VERSION='2026.12.25-06';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -2086,10 +2086,13 @@ const newWire=()=>({id:uid(),spec:'',brand:'華新麗華',std:{},act:{},qty:'',i
 const wireSpecFix=v=>String(v||'').replace(/×(1200|2000)M$/,'×200M');
 function wireInit(r){if(r.wires)return;const w=newWire();w.spec=wireSpecFix(r.mat&&r.mat.spec);const st=frStd(w.spec,r.mat&&r.mat.name);if(st)WIRE_K.forEach((k,i)=>{w.std[k]=st[i]==null?'':String(st[i])});w.act={...(r.wm||{})};r.wires=[w]}
 function wireStd(x){return WIRE_K.map(k=>{const v=num(x.std&&x.std[k]);return v==null?null:v})}
+/* 該列第 i 項的允許範圍；380℃ 耐熱線（200M 規格）絕緣厚度為標稱 ±10%，其餘依 FR_ROWS */
+const r3=v=>Math.round(v*1000)/1000;
+const wireLim=(x,i,v)=>i===1&&FR_SPEC_KEY[x.spec]?[r3(v*0.9),r3(v*1.1)]:FR_ROWS[i][2](v);
 function wireJudge(x){const st=wireStd(x),out={};let all=null;
-  FR_ROWS.forEach(([k,,rng],i)=>{const v=num(x.act&&x.act[k]);if(st[i]==null||v==null){out[k]=null;return}const [lo,hi]=rng(st[i]);out[k]=v>=lo-1e-9&&(hi==null||v<=hi+1e-9);all=all===false?false:(out[k]?true:false)});
+  FR_ROWS.forEach(([k],i)=>{const v=num(x.act&&x.act[k]);if(st[i]==null||v==null){out[k]=null;return}const [lo,hi]=wireLim(x,i,st[i]);out[k]=v>=lo-1e-9&&(hi==null||v<=hi+1e-9);all=all===false?false:(out[k]?true:false)});
   out.all=all;return out}
-const wireRange=(x,i)=>{const st=wireStd(x);return st[i]==null?'':frRange(st,i)};
+const wireRange=(x,i)=>{const st=wireStd(x);if(st[i]==null)return '';const [lo,hi]=wireLim(x,i,st[i]);return hi==null?`≥ ${lo}`:`${lo} ～ ${hi}`};
 function wireTag(r,p){if(p.tag&&WIRE_TAGS.includes(p.tag))return p.tag;const row=(r.wires||[]).find(x=>x.id===p.ref);if(!row)return '';
   const un=bySeq(r).filter(q=>q.ref===p.ref&&!WIRE_TAGS.includes(q.tag)),used=new Set(bySeq(r).filter(q=>q.ref===p.ref&&WIRE_TAGS.includes(q.tag)).map(q=>q.tag)),free=WIRE_TAGS.filter(t=>!used.has(t));
   return free[un.indexOf(p)]||''}

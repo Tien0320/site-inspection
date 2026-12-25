@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.25-02';
+const APP_VERSION='2026.12.25-03';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -599,7 +599,7 @@ const withSys=(r,name)=>{const k=r&&r.matSys;if(!k||typeof cat!=='function')retu
 const matInSys=(t,k)=>(t.sys||'').split(' ').includes(k);
 const matSysList=r=>{const t=MAT_TYPES.find(x=>x.key===r.type);return t?MAT_SYS.filter(k=>matInSys(t,k)):[]};
 /* 材料紀錄所屬系統：有選用所選；沒選時耐燃電線歸消防，其餘歸該材料的第一個系統 */
-const recMatSys=r=>{const L=matSysList(r);if(r.matSys&&L.includes(r.matSys))return r.matSys;if(r.type==='wire'&&/耐燃/.test((r.mat&&r.mat.name)||'')&&L.includes('fire'))return 'fire';return L[0]||''};
+const recMatSys=r=>{const L=matSysList(r);if(r.matSys&&L.includes(r.matSys))return r.matSys;if(r.type==='wire'&&/耐[燃熱]/.test((r.mat&&r.mat.name)||'')&&L.includes('fire'))return 'fire';return L[0]||''};
 /* 系統可複選：基本資料 r.matSysAll（r.matSys＝第一個）；管材、電線每列 x.sysL（空白＝跟基本資料相同） */
 const hdrOwn=r=>{const L=matSysList(r),a=(r.matSysAll||[]).filter(k=>L.includes(k));return a.includes(r.matSys)?a:L.includes(r.matSys)?[r.matSys]:[]};
 const hdrSys=r=>{const a=hdrOwn(r);return a.length?a:[recMatSys(r)]};
@@ -1262,7 +1262,7 @@ function viewRec(id){
     bt.onclick=()=>{if(ls.hidden){ls.hidden=false;bt.setAttribute('aria-expanded','true');document.addEventListener('click',out,true)}else close()};
     w.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
   if($('#m_sys'))$('#m_sys').querySelector('.isel-l').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const t=toggleSys(hdrOwn(r),b.dataset.v);r.matSysAll=t;r.matSys=t[0];
-    if(r.type==='wire'){const fire=/耐燃/.test(r.mat.name||'');if(t.join()==='fire'&&!fire)setWireMat(r,'XLPE(PVC)被覆耐燃電纜');else if(!t.includes('fire')&&fire)setWireMat(r,'600V PVC絕緣電線(IV)')}
+    if(r.type==='wire'){const fire=/耐[燃熱]/.test(r.mat.name||'');if(t.join()==='fire'&&!fire)setWireMat(r,'XLPE(PVC)被覆耐燃電纜');else if(!t.includes('fire')&&fire)setWireMat(r,'600V PVC絕緣電線(IV)')}
     dirty();const y=scrollY;render();scrollTo(0,y);const q=$('#m_sys');if(q)q.querySelector('.isel-b').click()});
   if($('#m_wname'))$('#m_wname').addEventListener('change',e=>{setWireMat(r,e.target.value);dirty();const y=scrollY;render();scrollTo(0,y)});
   if(r.type==='duct'&&$('#m_name'))$('#m_name').addEventListener('change',e=>{setDuctKind(r,e.target.value);const y=scrollY;render();scrollTo(0,y)});
@@ -2080,7 +2080,7 @@ function frSheet(r){if(!isFrWire(r))return '';const st=frStd(r.mat.spec,r.mat.na
 const WIRE_TAGS=['總覽','導體外徑','絕緣厚度','被覆厚度','完成外徑','外觀打印'];
 const WIRE_K=['cond','ins','sh','od'];
 /* 電線外觀打印（依規格自動帶入） */
-const WIRE_PRINT={'600V PVC絕緣電線(IV)|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','600V PVC絕緣電線(IV)|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026','XLPE(PVC)被覆耐燃電纜|1.25mm²×2C×200M':'600V CV鋁箔銅網遮蔽耐熱 1.25mm2x2C','XLPE(PVC)被覆耐燃電纜|1.6mm²×1C×200M':'600V 380℃ HR-CV 1.6mm x 1C WALSIN LIHWA 2026 HR-9605'};
+const WIRE_PRINT={'600V PVC絕緣電線(IV)|2.0mm':'8761 R31032 ROHS 600V IV 2.0MM WALSIN LIHWA 2026','600V PVC絕緣電線(IV)|5.5mm²':'8761 R31032 RoHS 600V IV 5.5 mm2 WALSIN LIHWA 2026','XLPE(PVC)被覆耐燃電纜|1.25mm²×2C×200M':'600V CV鋁箔銅網遮蔽耐熱 1.25mm2x2C','600V CV鋁箔銅網遮蔽耐熱電纜|1.25mm²×2C×200M':'600V CV鋁箔銅網遮蔽耐熱 1.25mm2x2C','XLPE(PVC)被覆耐燃電纜|1.6mm²×1C×200M':'600V 380℃ HR-CV 1.6mm x 1C WALSIN LIHWA 2026 HR-9605'};
 const newWire=()=>({id:uid(),spec:'',brand:'華新麗華',std:{},act:{},qty:'',inQty:'',print:''});
 /* 舊規格 1200M／2000M 一律改為 200M */
 const wireSpecFix=v=>String(v||'').replace(/×(1200|2000)M$/,'×200M');
@@ -2148,7 +2148,7 @@ function wirePhotoText(r,p){const x=(r.wires||[]).find(q=>q.id===p.ref);
   else if(t==='外觀打印')desc=['外觀打印:',x.print||''];
   else desc=[`廠牌:${x.brand||''}`,`規格:${wireMat(r,x)} ${x.spec||''}`,...WIRE_K.map((k,ii)=>st[ii]==null?'':`${FR_ROWS[ii][1]}:${fx1(st[ii])}mm 實測:${a[k]?a[k]+'mm':''}`).filter(Boolean),...(x.inQty?[`進場數量:${inQ(x)}`]:[]),...(x.print?['外觀打印:',x.print]:[])];
   return {item,where,desc:desc.filter(v=>v!=='')}}
-const WIRE_KINDS={'600V PVC絕緣電線(IV)':['2.0mm','3.5mm²','5.5mm²','8mm²'],'XLPE(PVC)被覆耐燃電纜':['1.25mm²×2C×200M','1.6mm²×1C×200M','2.0mm²×1C×200M'],'950℃ XLPE(PVC)被覆耐燃電纜':Object.keys(FR950)};
+const WIRE_KINDS={'600V PVC絕緣電線(IV)':['2.0mm','3.5mm²','5.5mm²','8mm²'],'XLPE(PVC)被覆耐燃電纜':['1.25mm²×2C×200M','1.6mm²×1C×200M','2.0mm²×1C×200M'],'600V CV鋁箔銅網遮蔽耐熱電纜':['1.25mm²×2C×200M'],'950℃ XLPE(PVC)被覆耐燃電纜':Object.keys(FR950)};
 /* 每列電線的材料（x.mat；空白＝跟基本資料的材料名稱相同） */
 const wireMat=(r,x)=>x&&WIRE_KINDS[x.mat]?x.mat:(r.mat&&r.mat.name)||'';
 const wireMats=r=>[...new Set((r.wires||[]).map(x=>wireMat(r,x)))].join('、')||(r.mat&&r.mat.name)||'電線';
@@ -2156,7 +2156,7 @@ const wireMats=r=>[...new Set((r.wires||[]).map(x=>wireMat(r,x)))].join('、')||
 function setWireMat(r,nm){const old=r.mat.name;r.mat.name=nm;(r.wires||[]).forEach(x=>{if(x.mat===nm){x.mat='';return}if(x.mat||WIRE_KINDS[nm].includes(x.spec))return;
   if(x.spec&&WIRE_KINDS[old]&&Object.values(x.act||{}).some(Boolean))x.mat=old;else{x.spec='';x.std={}}})}
 /* 規格選單：依該列系統排材料；只選消防時列耐燃電纜 */
-function wireSpecOpts(r,x){const ks=rowSys(r,x),cur_=wireMat(r,x),all=Object.keys(WIRE_KINDS),fire=all.filter(k=>/耐燃/.test(k)),iv=all.filter(k=>!/耐燃/.test(k));
+function wireSpecOpts(r,x){const ks=rowSys(r,x),cur_=wireMat(r,x),all=Object.keys(WIRE_KINDS),fire=all.filter(k=>/耐[燃熱]/.test(k)),iv=all.filter(k=>!/耐[燃熱]/.test(k));
   const L=!ks.includes('fire')?[...iv,...fire]:ks.length>1?[...fire,...iv]:[...fire,...(x.spec&&iv.includes(cur_)?[cur_]:[])];
   return L.map(k=>`<optgroup label="${esc(k)}">${WIRE_KINDS[k].map(v=>`<option value="${esc(k+'|'+v)}" ${k===cur_&&v===x.spec?'selected':''}>${v}</option>`).join('')}</optgroup>`).join('')}
 const WIRE_SPECS=WIRE_KINDS['600V PVC絕緣電線(IV)'];

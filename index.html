@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.28-06';
+const APP_VERSION='2026.12.28-07';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -3904,6 +3904,9 @@ const newHbItem=()=>({id:uid(),space:'',pos:'',brand:'',size:'',mW:'',mH:'',mD:'
 const newHbForm=()=>({floor:'',part:'',items:[newHbItem()],result:'',fixType:'',ncr:'',deadline:'',signUnit:'',signDate:'',recheck:'',ncr2:'',ncr2Date:'',remark:''});
 const hbLoc=f=>f.part||MAT_LOC;
 const hbArea=x=>{const a=parseFloat(x.aW),b=parseFloat(x.aH);return isNaN(a)||isNaN(b)?null:Math.round(a*b*1000)/1000};
+/* 表面積＞0.7m² 由實測自動判定；未填實測的早期紀錄沿用原勾選 */
+const hbAreaOk=x=>{const a=parseFloat(x.aW),b=parseFloat(x.aH);return isNaN(a)||isNaN(b)?null:a*b>0.7+1e-9};
+const hbAreaHTML=x=>{const ok=hbAreaOk(x);return ok==null?`= — m²${x.area?'　（原已勾選符合）':''}`:`= <b class="${ok?'good':'bad'}">${hbArea(x)} m²　${ok?'✓ 符合（＞0.7）':'✕ 不符（未大於 0.7）'}</b>`};
 function hbItemHTML(i,x){
   const b=`items.${i}`,A=hbArea(x);
   return `<div class="space">
@@ -3914,9 +3917,9 @@ function hbItemHTML(i,x){
       <div class="fld wide"><span>實測尺寸（mm）</span><div class="meas"><label>寬${inp(b+'.mW',x.mW,'',1)}</label><label>高${inp(b+'.mH',x.mH,'',1)}</label><label>深${inp(b+'.mD',x.mD,'',1)}</label></div></div>
       <div class="fld wide"><span>厚度</span><div class="meas"><div class="opts" style="align-self:end">${chk(b+'.thk','厚度2.0mm',x.thk)}</div><label>實測 mm${inp(b+'.thkA',x.thkA,'mm',1)}</label></div></div>
       <div class="fld wide"><span>材質</span><div class="opts">${chk(b+'.steel','鋼板製箱，外加烤漆塗裝',x.steel)}</div></div>
-      <div class="fld wide"><span>表面積＞0.7m²</span><div class="opts">${chk(b+'.area','表面積＞0.7m²',x.area)}</div>
+      <div class="fld wide"><span>表面積＞0.7m²</span>
         <div class="meas"><label>實測 m${inp(b+'.aW',x.aW,'m',1)}</label><label>× m${inp(b+'.aH',x.aH,'m',1)}</label></div>
-        <div class="row"><span class="muted" data-harea="${i}">${A==null?'':`= ${A} m² ${A>0.7?'（＞0.7m²）':'（未達0.7m²）'}`}</span></div></div>
+        <div class="calc" data-harea="${i}">${hbAreaHTML(x)}</div></div>
       <div class="fld wide"><span>開孔大小</span>${opts(b+'.hole',['ψ55','ψ82'],'one',x.hole)}</div>
       <div class="fld wide"><span>排水孔</span><div class="opts">${chk(b+'.drain','排水孔預留ψ3/4(20mm)',x.drain)}</div>
         <div class="meas"><label>排水孔距箱體 設計${inp(b+'.drD',x.drD,'')}</label><label>實際${inp(b+'.drA',x.drA,'')}</label></div></div>
@@ -3963,7 +3966,7 @@ function viewHb(r){
     if(path==='floor')setTimeout(refreshPhotos,0);
     if(path==='floor'||path==='part'){r.location=hbLoc(f);$('#locView').textContent=r.location}
     if(path==='result')$('#ngWrap').hidden=f.result!=='ng';
-    const m=path.match(/^items\.(\d+)\.(aW|aH)$/);if(m){const x=f.items[+m[1]],A=hbArea(x),el=v.querySelector(`[data-harea="${m[1]}"]`);if(el)el.textContent=A==null?'':`= ${A} m² ${A>0.7?'（＞0.7m²）':'（未達0.7m²）'}`}
+    const m=path.match(/^items\.(\d+)\.(aW|aH)$/);if(m){const x=f.items[+m[1]],el=v.querySelector(`[data-harea="${m[1]}"]`);x.area=!!hbAreaOk(x);if(el)el.innerHTML=hbAreaHTML(x)}
   };
   v.oninput=e=>{const el=e.target;if(!el.dataset.path||el.type==='file')return;setP(f,el.dataset.path,el.value);after(el.dataset.path);dirty()};
   v.onclick=e=>{
@@ -3974,13 +3977,13 @@ function viewHb(r){
       after(path);dirty();return}
     const s=e.target.closest('[data-hb]');
     if(s){const i=+s.dataset.i;
-      if(s.dataset.hb==='copy'){const cp=JSON.parse(JSON.stringify(f.items[i]));cp.id=uid();cp.space='';cp.pos='';['mW','mH','mD','thkA','aW','aH','drA'].forEach(k=>cp[k]='');f.items.splice(i+1,0,cp)}
+      if(s.dataset.hb==='copy'){const cp=JSON.parse(JSON.stringify(f.items[i]));cp.id=uid();cp.space='';cp.pos='';cp.area=false;['mW','mH','mD','thkA','aW','aH','drA'].forEach(k=>cp[k]='');f.items.splice(i+1,0,cp)}
       if(s.dataset.hb==='del'){if(!s.dataset.arm){s.dataset.arm='1';s.textContent='再按一次刪除';setTimeout(()=>{if(s.isConnected){s.dataset.arm='';s.textContent='刪除'}},2500);return}
         const [g]=f.items.splice(i,1);orphan([g.id]);renderPhotos()}
       renderHb();dirty()}
   };
   $('#addHb').onclick=()=>{const last=f.items[f.items.length-1];let n;
-    if(last){n=JSON.parse(JSON.stringify(last));n.id=uid();n.space='';n.pos='';['mW','mH','mD','thkA','aW','aH','drD','drA','px1','px2','py1','py2'].forEach(k=>n[k]='')}else n=newHbItem();
+    if(last){n=JSON.parse(JSON.stringify(last));n.id=uid();n.space='';n.pos='';n.area=false;['mW','mH','mD','thkA','aW','aH','drD','drA','px1','px2','py1','py2'].forEach(k=>n[k]='')}else n=newHbItem();
     f.items.push(n);renderHb();dirty();const all=document.querySelectorAll('#hbits .space');all[all.length-1]?.scrollIntoView({behavior:'smooth',block:'start'})};
   saveBar(r);
 }
@@ -3995,7 +3998,7 @@ function hbPhotoText(r,p){
     if(x.size||x.mW)desc.push(`箱體尺寸 設計:${x.size||''} 實測:${[x.mW,x.mH,x.mD].filter(Boolean).join(' x ')}`);
     if(x.thk||x.thkA)desc.push(`厚度2.0mm 實測:${x.thkA||''}mm`);
     if(x.steel)desc.push('鋼板製箱，外加烤漆塗裝');
-    const A=hbArea(x);if(A!=null)desc.push(`表面積:${x.aW}m x ${x.aH}m = ${A}m²`);
+    const A=hbArea(x);if(A!=null)desc.push(`表面積:${x.aW}m x ${x.aH}m = ${A}m² ${hbAreaOk(x)?'符合':'不符'}(>0.7m²)`);
     if(x.hole)desc.push(`開孔大小:${x.hole}`);
     if(x.drain)desc.push('排水孔預留ψ3/4(20mm)');
     if(x.drD||x.drA)desc.push(`排水孔距箱體 設計:${x.drD||''} 實際:${x.drA||''}`);
@@ -4107,7 +4110,7 @@ const fbxLoc=f=>f.place||MAT_LOC;
 const fbxArea=x=>{const a=num(x.sW),b=num(x.sH);return a!=null&&b!=null?Math.round(a*b*100)/100:null};
 /* 只判定卡片明訂的「表面積>0.7m²」，以未四捨五入的乘積比較 */
 const fbxAreaBad=x=>{const a=num(x.sW),b=num(x.sH);return a!=null&&b!=null&&a*b<=FBX_AREA+1e-9};
-const fbxAreaHTML=x=>{const a=fbxArea(x);return a==null?'= — m²':`= <b class="${fbxAreaBad(x)?'bad':'good'}">${a.toFixed(2)} m²　${fbxAreaBad(x)?'✕ 未大於 0.7':'✓ 大於 0.7'}</b>`};
+const fbxAreaHTML=x=>{const a=fbxArea(x);return a==null?'= — m²':`= <b class="${fbxAreaBad(x)?'bad':'good'}">${a.toFixed(2)} m²　${fbxAreaBad(x)?'✕ 不符（未大於 0.7）':'✓ 符合（＞0.7）'}</b>`};
 const fbxAct=x=>[x.aW,x.aH,x.aD].some(v=>String(v||'').trim())?[x.aW,x.aH,x.aD].map(v=>v||'　').join('*'):'';
 const fbxHole=(x,d)=>(x.holes=x.holes||{})[d]=x.holes[d]||{on:false,std:'',act:''};
 function fbxItemHTML(i,x){const b=`items.${i}`,ck=(p,l,on)=>`<div class="opts" style="align-self:end">${chk(`${b}.${p}`,l,!!on)}</div>`,
@@ -4180,7 +4183,7 @@ function fbxSheet(r){const v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}$
   const row=x=>{const hs=FBX_HOLES.map(d=>[d,fbxHole(x,d)]),on=hs.filter(([,h])=>h.on),a=fbxArea(x);
     const std=[x.brand?`廠牌:${v(x.brand)}`:'',x.size?`箱體尺寸:${v(x.size)}mm`:'',x.tStd?`厚度:${mm(x.tStd)}`:'','鋼板製箱，外加烤漆塗裝','表面積&gt;0.7m²',...(on.length?on.map(([d,h])=>`開孔 φ${d}${h.std?` 距箱體:${mm(h.std)}`:''}`):['開孔 φ55／φ82']),'排水孔預留 φ3/4(20mm)',x.drStd?`排水孔距箱體:${mm(x.drStd)}`:''].filter(Boolean).join('<br>');
     const got=[x.brand?cb(x.brandOk,`廠牌:${v(x.brand)}`):'',cb(!!fbxAct(x),`箱體尺寸:${ul(fbxAct(x)&&v(fbxAct(x))+'mm')}`),cb(!!x.tAct,`厚度:${ul(mm(x.tAct))}`),cb(x.paint,'鋼板製箱，外加烤漆塗裝'),
-      cb(a!=null,`表面積:${a==null?ul(''):ul(`${v(x.sW)}m*${v(x.sH)}m=${a.toFixed(2)}m²`)}${fbxAreaBad(x)?' ×':''}`),
+      cb(a!=null,`表面積:${a==null?ul(''):ul(`${v(x.sW)}m*${v(x.sH)}m=${a.toFixed(2)}m²`)}${a==null?'':fbxAreaBad(x)?' 不符 ×':' 符合'}`),
       ...hs.map(([d,h])=>cb(h.on,`開孔 φ${d}${h.on?` 距箱體:${ul(mm(h.act))}`:''}`)),cb(x.drain,'排水孔預留 φ3/4(20mm)'),cb(!!x.drAct,`排水孔距箱體:${ul(mm(x.drAct))}`)].filter(Boolean).join('<br>');
     return `<tr><td class="c">${v(x.name||'消防箱')}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`};
   const its=r.form.items,pages=[];for(let i=0;i<its.length||!i;i+=4)pages.push(its.slice(i,i+4));
@@ -4192,7 +4195,7 @@ function fbxPhotoText(r,p){const f=r.form,x=f.items.find(q=>q.id===p.ref);
   else if(x){if(x.brand)desc.push(`廠牌:${x.brand}`);
     const a=fbxAct(x);if(x.size||a)desc.push(`箱體尺寸${x.size?` 設計:${x.size}mm`:''}${a?` 實測:${a}mm`:''}`);
     pair('厚度',x.tStd,x.tAct);if(x.paint)desc.push('鋼板製箱，外加烤漆塗裝');
-    if(fbxArea(x)!=null)desc.push(`表面積>0.7m² 實測:${x.sW}m*${x.sH}m=${fbxArea(x).toFixed(2)}m²`);
+    if(fbxArea(x)!=null)desc.push(`表面積>0.7m² 實測:${x.sW}m*${x.sH}m=${fbxArea(x).toFixed(2)}m² ${fbxAreaBad(x)?'不符':'符合'}`);
     FBX_HOLES.forEach(d=>{const h=fbxHole(x,d);if(h.on)desc.push(`開孔φ${d}${h.std?` 距箱體 設計:${mm(h.std)}`:''}${h.act?`${h.std?'':' 距箱體'} 實測:${mm(h.act)}`:''}`)});
     if(x.drain)desc.push('排水孔預留 φ3/4(20mm)');pair('排水孔距箱體',x.drStd,x.drAct);if(x.qty)desc.push(`數量:${x.qty}`)}
   return {item,where,desc}}
@@ -4394,7 +4397,7 @@ function hbSheet(r){
   const v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,ul=x=>`<span class="ul">${x!=null&&x!==''?v(x):'&emsp;&emsp;'}</span>`;
   const rows=r.form.items.map(x=>{const A=hbArea(x);
     const std=[`廠牌:${v(x.brand)}`,`箱體尺寸:${v(x.size)}`,'厚度:2.0mm','鋼板製箱，外加烤漆塗裝','表面積＞0.7m²',`開孔大小:${v(x.hole)}`,'排水孔預留ψ3/4(20mm)',`排水孔距箱體 設計:${v(x.drD)}`].join('<br>');
-    const got=[cb(!!x.brand,'廠牌:'+v(x.brand)),`箱體尺寸實測:${ul(x.mW)}x${ul(x.mH)}x${ul(x.mD)}`,`${cb(x.thk,'厚度')} 實測:${ul(x.thkA)}mm`,cb(x.steel,'鋼板製箱，外加烤漆塗裝'),`${cb(x.area,'表面積')} ${ul(x.aW)}m x ${ul(x.aH)}m = ${ul(A==null?'':A)}m²`,`${cb(!!x.hole,'開孔大小')} ${cb(x.hole==='ψ55','ψ55')} ${cb(x.hole==='ψ82','ψ82')}`,cb(x.drain,'排水孔預留ψ3/4(20mm)'),`排水孔距箱體 實際:${ul(x.drA)}`].join('<br>');
+    const got=[cb(!!x.brand,'廠牌:'+v(x.brand)),`箱體尺寸實測:${ul(x.mW)}x${ul(x.mH)}x${ul(x.mD)}`,`${cb(x.thk,'厚度')} 實測:${ul(x.thkA)}mm`,cb(x.steel,'鋼板製箱，外加烤漆塗裝'),`${cb(hbAreaOk(x)==null?x.area:hbAreaOk(x),'表面積')} ${ul(x.aW)}m x ${ul(x.aH)}m = ${ul(A==null?'':A)}m²${A==null?'':hbAreaOk(x)?' 符合':' 不符'}`,`${cb(!!x.hole,'開孔大小')} ${cb(x.hole==='ψ55','ψ55')} ${cb(x.hole==='ψ82','ψ82')}`,cb(x.drain,'排水孔預留ψ3/4(20mm)'),`排水孔距箱體 實際:${ul(x.drA)}`].join('<br>');
     return `<tr><td class="c">綜合消防栓箱<br>(埋入式)</td><td class="small">${std}</td><td class="c">1</td><td class="small">${got}</td><td class="c"></td></tr>`}).join('');
   return sheet55(r,'綜合消防栓箱(埋入式)',rows);
 }

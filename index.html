@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.28-07';
+const APP_VERSION='2026.12.28-08';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -4113,7 +4113,9 @@ const fbxAreaBad=x=>{const a=num(x.sW),b=num(x.sH);return a!=null&&b!=null&&a*b<
 const fbxAreaHTML=x=>{const a=fbxArea(x);return a==null?'= — m²':`= <b class="${fbxAreaBad(x)?'bad':'good'}">${a.toFixed(2)} m²　${fbxAreaBad(x)?'✕ 不符（未大於 0.7）':'✓ 符合（＞0.7）'}</b>`};
 const fbxAct=x=>[x.aW,x.aH,x.aD].some(v=>String(v||'').trim())?[x.aW,x.aH,x.aD].map(v=>v||'　').join('*'):'';
 const fbxHole=(x,d)=>(x.holes=x.holes||{})[d]=x.holes[d]||{on:false,std:'',act:''};
-function fbxItemHTML(i,x){const b=`items.${i}`,ck=(p,l,on)=>`<div class="opts" style="align-self:end">${chk(`${b}.${p}`,l,!!on)}</div>`,
+/* 排水孔預留另有 φ55，距離與 φ3/4 分開填 */
+const fbxDr=x=>x.dr55=x.dr55||{on:false,std:'',act:''};
+function fbxItemHTML(i,x){fbxDr(x);const b=`items.${i}`,ck=(p,l,on)=>`<div class="opts" style="align-self:end">${chk(`${b}.${p}`,l,!!on)}</div>`,
   dist=(p,h)=>`<label>設計（mm）${inp(`${b}.${h.k?p+'.std':'drStd'}`,h.std,'',1)}</label><label>實際（mm）${inp(`${b}.${h.k?p+'.act':'drAct'}`,h.act,'',1)}</label>`;
   const row=(l,h)=>`<div class="hrvr" style="align-items:start"><b>${l}</b>${h}</div>`;
   return `<div class="space">
@@ -4129,7 +4131,8 @@ function fbxItemHTML(i,x){const b=`items.${i}`,ck=(p,l,on)=>`<div class="opts" s
         ${row('材質塗裝',`<div style="grid-column:2/-1">${ck('paint','鋼板製箱，外加烤漆塗裝',x.paint)}</div>`)}
         ${row('表面積<br>&gt;0.7m²',`<label>實測 長（m）${inp(b+'.sW',x.sW,'',1)}</label><label>實測 寬（m）${inp(b+'.sH',x.sH,'',1)}</label><div class="calc" style="grid-column:2/-1" data-farea="${i}">${fbxAreaHTML(x)}</div>`)}
         ${FBX_HOLES.map(d=>{const h=fbxHole(x,d);return row(`開孔 φ${d}<br>距箱體`,`<div style="grid-column:2/-1">${ck(`holes.${d}.on`,`φ${d}`,h.on)}</div><span></span>${dist(`holes.${d}`,{k:1,...h})}`)}).join('')}
-        ${row('排水孔<br>距箱體',`<div style="grid-column:2/-1">${ck('drain','預留 φ3/4(20mm)',x.drain)}</div><span></span>${dist('',{std:x.drStd,act:x.drAct})}`)}
+        ${row('排水孔 φ3/4<br>距箱體',`<div style="grid-column:2/-1">${ck('drain','預留 φ3/4(20mm)',x.drain)}</div><span></span>${dist('',{std:x.drStd,act:x.drAct})}`)}
+        ${row('排水孔 φ55<br>距箱體',`<div style="grid-column:2/-1">${ck('dr55.on','預留 φ55',x.dr55.on)}</div><span></span>${dist('dr55',{k:1,...x.dr55})}`)}
       </div></div>
       <div class="fld wide"><span>此箱照片</span>${phStrip(x.id)}</div>
     </div>
@@ -4163,7 +4166,7 @@ function viewFbx(r){
     if(m){const x=f.items[+m[1]];if(m[2]==='size')sizeBtns(+m[1]);
       if(m[2]==='sW'||m[2]==='sH'){const a=v.querySelector(`[data-farea="${m[1]}"]`);if(a)a.innerHTML=fbxAreaHTML(x)}
       /* 填了開孔距離就自動勾選該孔徑 */
-      const h=path.match(/^items\.\d+\.holes\.(\d+)\.(std|act)$/);if(h&&el.value&&!x.holes[h[1]].on){x.holes[h[1]].on=true;const b=v.querySelector(`[data-path="items.${m[1]}.holes.${h[1]}.on"]`);if(b){b.classList.add('on');b.setAttribute('aria-pressed',true);b.textContent='☑'+b.textContent.slice(1)}}}
+      const h=path.match(/^(items\.\d+\.(?:holes\.\d+|dr55))\.(std|act)$/);if(h&&el.value&&!getP(f,h[1]).on){setP(f,h[1]+'.on',true);const b=v.querySelector(`[data-path="${h[1]}.on"]`);if(b){b.classList.add('on');b.setAttribute('aria-pressed',true);b.textContent='☑'+b.textContent.slice(1)}}}
     dirty()};
   v.onclick=e=>{
     if(e.target.closest('#fbxAdd')){f.items.push(newFbxItem());renderFbx();dirty();const el=document.querySelector('#fbxits .space:last-child');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -4172,21 +4175,21 @@ function viewFbx(r){
     const o=e.target.closest('.opt[data-mode="bool"]');
     if(o){const nv=!getP(f,o.dataset.path);setP(f,o.dataset.path,nv);o.classList.toggle('on',nv);o.setAttribute('aria-pressed',nv);o.textContent=(nv?'☑':'☐')+o.textContent.slice(1);dirty();return}
     const s=e.target.closest('[data-fb]');if(!s)return;const i=+s.dataset.i;
-    if(s.dataset.fb==='copy'){const c=JSON.parse(JSON.stringify(f.items[i]));Object.assign(c,{id:uid(),qty:'',brandOk:false,aW:'',aH:'',aD:'',tAct:'',paint:false,sW:'',sH:'',drain:false,drAct:''});FBX_HOLES.forEach(d=>{fbxHole(c,d).act=''});f.items.splice(i+1,0,c)}
+    if(s.dataset.fb==='copy'){const c=JSON.parse(JSON.stringify(f.items[i]));Object.assign(c,{id:uid(),qty:'',brandOk:false,aW:'',aH:'',aD:'',tAct:'',paint:false,sW:'',sH:'',drain:false,drAct:''});FBX_HOLES.forEach(d=>{fbxHole(c,d).act=''});fbxDr(c).act='';f.items.splice(i+1,0,c)}
     if(s.dataset.fb==='del'){if(!s.dataset.arm){s.dataset.arm='1';s.textContent='再按一次刪除';setTimeout(()=>{if(s.isConnected){s.dataset.arm='';s.textContent='刪除'}},2500);return}
       const [d]=f.items.splice(i,1);orphan([d.id]);renderPhotos()}
     renderFbx();dirty()};
   saveBar(r);
 }
-/* 表5-5：每頁最多 4 項 */
+/* 表5-5：每頁最多 3 項 */
 function fbxSheet(r){const v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,mm=x=>x?v(gndU(x,'mm')):'',ul=x=>`<span class="ul">${x||'&emsp;&emsp;&emsp;'}</span>`;
-  const row=x=>{const hs=FBX_HOLES.map(d=>[d,fbxHole(x,d)]),on=hs.filter(([,h])=>h.on),a=fbxArea(x);
-    const std=[x.brand?`廠牌:${v(x.brand)}`:'',x.size?`箱體尺寸:${v(x.size)}mm`:'',x.tStd?`厚度:${mm(x.tStd)}`:'','鋼板製箱，外加烤漆塗裝','表面積&gt;0.7m²',...(on.length?on.map(([d,h])=>`開孔 φ${d}${h.std?` 距箱體:${mm(h.std)}`:''}`):['開孔 φ55／φ82']),'排水孔預留 φ3/4(20mm)',x.drStd?`排水孔距箱體:${mm(x.drStd)}`:''].filter(Boolean).join('<br>');
+  const row=x=>{const hs=FBX_HOLES.map(d=>[d,fbxHole(x,d)]),on=hs.filter(([,h])=>h.on),a=fbxArea(x),d5=fbxDr(x);
+    const std=[x.brand?`廠牌:${v(x.brand)}`:'',x.size?`箱體尺寸:${v(x.size)}mm`:'',x.tStd?`厚度:${mm(x.tStd)}`:'','鋼板製箱，外加烤漆塗裝','表面積&gt;0.7m²',...(on.length?on.map(([d,h])=>`開孔 φ${d}${h.std?` 距箱體:${mm(h.std)}`:''}`):['開孔 φ55／φ82']),'排水孔預留 φ3/4(20mm)',x.drStd?`排水孔距箱體:${mm(x.drStd)}`:'',d5.on?`排水孔預留 φ55${d5.std?` 距箱體:${mm(d5.std)}`:''}`:''].filter(Boolean).join('<br>');
     const got=[x.brand?cb(x.brandOk,`廠牌:${v(x.brand)}`):'',cb(!!fbxAct(x),`箱體尺寸:${ul(fbxAct(x)&&v(fbxAct(x))+'mm')}`),cb(!!x.tAct,`厚度:${ul(mm(x.tAct))}`),cb(x.paint,'鋼板製箱，外加烤漆塗裝'),
       cb(a!=null,`表面積:${a==null?ul(''):ul(`${v(x.sW)}m*${v(x.sH)}m=${a.toFixed(2)}m²`)}${a==null?'':fbxAreaBad(x)?' 不符 ×':' 符合'}`),
-      ...hs.map(([d,h])=>cb(h.on,`開孔 φ${d}${h.on?` 距箱體:${ul(mm(h.act))}`:''}`)),cb(x.drain,'排水孔預留 φ3/4(20mm)'),cb(!!x.drAct,`排水孔距箱體:${ul(mm(x.drAct))}`)].filter(Boolean).join('<br>');
+      ...hs.map(([d,h])=>cb(h.on,`開孔 φ${d}${h.on?` 距箱體:${ul(mm(h.act))}`:''}`)),cb(x.drain,'排水孔預留 φ3/4(20mm)'),cb(!!x.drAct,`排水孔距箱體:${ul(mm(x.drAct))}`),cb(d5.on,`排水孔預留 φ55${d5.on?` 距箱體:${ul(mm(d5.act))}`:''}`)].filter(Boolean).join('<br>');
     return `<tr><td class="c">${v(x.name||'消防箱')}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`};
-  const its=r.form.items,pages=[];for(let i=0;i<its.length||!i;i+=4)pages.push(its.slice(i,i+4));
+  const its=r.form.items,pages=[];for(let i=0;i<its.length||!i;i+=3)pages.push(its.slice(i,i+3));
   const blank='<tr><td></td><td class="c">以下空白</td><td></td><td></td><td></td></tr>';
   return pages.map((g,i)=>{const h=sheet55(r,'消防箱',g.map(row).join(''));return i<pages.length-1?h.replace(blank,''):h}).join('')}
 function fbxPhotoText(r,p){const f=r.form,x=f.items.find(q=>q.id===p.ref);
@@ -4197,7 +4200,7 @@ function fbxPhotoText(r,p){const f=r.form,x=f.items.find(q=>q.id===p.ref);
     pair('厚度',x.tStd,x.tAct);if(x.paint)desc.push('鋼板製箱，外加烤漆塗裝');
     if(fbxArea(x)!=null)desc.push(`表面積>0.7m² 實測:${x.sW}m*${x.sH}m=${fbxArea(x).toFixed(2)}m² ${fbxAreaBad(x)?'不符':'符合'}`);
     FBX_HOLES.forEach(d=>{const h=fbxHole(x,d);if(h.on)desc.push(`開孔φ${d}${h.std?` 距箱體 設計:${mm(h.std)}`:''}${h.act?`${h.std?'':' 距箱體'} 實測:${mm(h.act)}`:''}`)});
-    if(x.drain)desc.push('排水孔預留 φ3/4(20mm)');pair('排水孔距箱體',x.drStd,x.drAct);if(x.qty)desc.push(`數量:${x.qty}`)}
+    if(x.drain)desc.push('排水孔預留 φ3/4(20mm)');pair('排水孔距箱體',x.drStd,x.drAct);const d5=fbxDr(x);if(d5.on)desc.push(`排水孔預留 φ55${d5.std?` 距箱體 設計:${mm(d5.std)}`:''}${d5.act?`${d5.std?'':' 距箱體'} 實測:${mm(d5.act)}`:''}`);if(x.qty)desc.push(`數量:${x.qty}`)}
   return {item,where,desc}}
 /* ---------- 二期・材料：消防泵浦（標準值／實際值） ---------- */
 const FPM_ROWS=[['brand','廠牌'],['model','型式'],['hp','馬力'],['head','揚程'],['flow','水量'],['hz','頻率'],['volt','電壓'],['start','啟動方式'],['L','泵浦尺寸 L'],['BL','泵浦尺寸 BL'],['BW','泵浦尺寸 BW'],['suc','吸入口徑'],['dis','吐出口徑']];

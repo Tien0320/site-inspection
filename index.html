@@ -337,7 +337,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 .pcol input{min-height:38px;padding:6px 8px;font-family:var(--mono)}
 .pm{display:flex;align-items:center;gap:4px}
 .pm i{font-style:normal;color:var(--ink-2)}
-.pcol input.bad{border-color:var(--ng);background:var(--ng-bg);color:var(--ng);font-weight:700}
+.pcol input.bad,.hrvr input.bad{border-color:var(--ng);background:var(--ng-bg);color:var(--ng);font-weight:700}
 .pwarn{background:var(--ng-bg);color:var(--ng);border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;line-height:1.5}
 .pcol .good{color:var(--ok)}.pcol .bad{color:var(--ng)}
 .pextra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:8px}
@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.25-06';
+const APP_VERSION='2026.12.28-01';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -584,6 +584,7 @@ const MAT_TYPES = [
   {key:'hdpe',sys:'plumb', name:'虹吸排水HDPE管', code:'HD', color:'plumb', hint:'valsir EN1519 D56～D160'},
   {key:'duct',sys:'hvac', name:'風管', code:'DU', color:'hvac', hint:'鍍鋅鋼板風管'},
   {key:'genset',sys:'elec', name:'發電機', code:'GS', color:'elec', hint:'300kW 柴油引擎發電機組', proj:'p-nycuh-dorm'},
+  {key:'lightning',sys:'elec', name:'避雷接地材料', code:'LG', color:'elec', hint:'避雷針、支撐架、計數器、航障燈', proj:'p-nycuh-med2'},
   {key:'fpump',sys:'fire', name:'消防泵浦', code:'FP', color:'fire', hint:'九如 消防泵浦', proj:'p-nycuh-med2'},
   {key:'hrv',sys:'hvac', name:'全熱交換器', code:'HX', color:'hvac', hint:'風車組排風／送風', proj:'p-nycuh-med2'},
   {key:'hydrant',sys:'fire', name:'消防栓箱', code:'HB', color:'fire', hint:'綜合消防栓箱(埋入式)', proj:'p-nycuh-dorm'},
@@ -633,6 +634,7 @@ const MAT_ICON = {
   box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
   duct:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h12l4-3v14l-4-3H3z"/><path d="M7 8v8M11 8v8"/></svg>',
   genset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="1.5"/><path d="M12 9l-2 4h4l-2 4M5 18v2M19 18v2"/></svg>',
+  lightning:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2l-5 8h5l-3 6M12 16v2M5 18h14M8 20.5h8M10.5 23h3"/></svg>',
   fpump:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="10" cy="13" r="5"/><path d="M15 13h6M10 8V4h6M3 20h14"/></svg>',
   hrv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="3"/><circle cx="16" cy="12" r="3"/></svg>',
   hydrant:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><circle cx="12" cy="12" r="4"/><path d="M12 8v8M8 12h8"/></svg>',
@@ -888,7 +890,7 @@ function status(r){const b=baseStatus(r);return r.done&&b.k!=='ng'?{k:'ok',t:'�
 function baseStatus(r){
   if(r.kind==='wtest') return testStatus(r);
   if(r.kind==='gen') return genStatus(r);
-  if(r.kind==='sleeve'||r.kind==='slab'||r.kind==='dfit'||r.kind==='wpipe'||r.kind==='pump'||r.kind==='hbox'||r.kind==='hrv'||r.kind==='fpm'||r.kind==='hrvi'||r.kind==='hrw'||r.kind==='gpos') return sleeveStatus(r);
+  if(r.kind==='sleeve'||r.kind==='slab'||r.kind==='dfit'||r.kind==='wpipe'||r.kind==='pump'||r.kind==='hbox'||r.kind==='hrv'||r.kind==='fpm'||r.kind==='gnd'||r.kind==='hrvi'||r.kind==='hrw'||r.kind==='gpos') return sleeveStatus(r);
   if(r.kind==='gset') return r.done?{k:'ok',t:'完成'}:{k:'warn',t:'填寫中'};
   if(r.kind==='drain'){
     const f=r.form;
@@ -1152,7 +1154,7 @@ async function newRec(ck,tk,md,variant){
   const r={id:uid(),projectId:curProj,cat:ck,type:tk,mode:md,date:d,location:'',stage:md==='mat'?'材料進場':'施工完成',inspector:'',
     mat:{name:'',brand:'',spec:'',qty:'',ref:''},
     formNo:nextFormNo(curProj,`${cat(ck).code}${typN(ck,tk).code}${mode(md).code}-${d.replace(/-/g,'')}-${String(seq).padStart(2,'0')}`),
-    items:(tk==='test'||tk==='sleeve'||tk==='wall'||tk==='slab'||tk==='gen'||tk==='pump'||tk==='hydrant'||tk==='hrv'||tk==='fpump'||tk==='hrvi'||tk==='hrw'||tk==='genset'||tk==='gpos'?[]:tplOf(ck,tk,md)).map(([t,s])=>({id:uid(),t,s,result:'',note:''})),
+    items:(tk==='test'||tk==='sleeve'||tk==='wall'||tk==='slab'||tk==='gen'||tk==='pump'||tk==='hydrant'||tk==='hrv'||tk==='fpump'||tk==='lightning'||tk==='hrvi'||tk==='hrw'||tk==='genset'||tk==='gpos'?[]:tplOf(ck,tk,md)).map(([t,s])=>({id:uid(),t,s,result:'',note:''})),
     defect:'',fix:'',recheckDate:'',recheck:'',remark:'',photos:[],signs:{},created:Date.now(),updated:Date.now()};
   if(md==='mat'&&LS.get('matSys'))r.matSys=LS.get('matSys');
   if(md==='mat'&&isPipeType(tk)){if(PIPE_GROUPS[tk])r.sub=PIPE_DEFAULT[tk];r.pipes=[newPipeRow(stdKey(r))]}
@@ -1163,6 +1165,7 @@ async function newRec(ck,tk,md,variant){
   if(variant==='wpipe'){r.kind='wpipe';r.items=[];r.form=newWpForm()}
   if(variant==='wbox'){r.kind='slab';r.items=[];r.form=newSlabForm(ck);r.form.zone='wall';r.form.part='';r.form.items[0].face='牆'}
   if(tk==='genset'){r.kind='gset';r.items=[];r.form=newGsetForm();r.location=MAT_LOC;r.stage='材料進場'}
+  if(tk==='lightning'){r.kind='gnd';r.items=[];r.form=newGndForm();r.location=MAT_LOC;r.stage='材料進場';r.matSys='elec'}
   if(tk==='fpump'){r.kind='fpm';r.items=[];r.form=newFpmForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(tk==='hrv'){r.kind='hrv';r.items=[];r.form=newHrvForm();r.location=MAT_LOC;r.stage='材料進場'}
   if(tk==='hydrant'){r.kind='hbox';r.items=[];r.form=newHbForm();r.location=MAT_LOC;r.stage='材料進場'}
@@ -1197,6 +1200,7 @@ function viewRec(id){
   if(r.kind==='gpos'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewGpos(r)}
   if(r.kind==='hbox'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewHb(r)}
   if(r.kind==='hrv'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewHrv(r)}
+  if(r.kind==='gnd'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewGnd(r)}
   if(r.kind==='fpm'){r.form.items.forEach(x=>{if(!x.id)x.id=uid()});return viewFpm(r)}
   if(r.kind==='gset')return viewGset(r);
   if(r.kind==='wtest'){r.form.rows.forEach(x=>{if(!x.id)x.id=uid()});return viewTest(r)}
@@ -1321,7 +1325,7 @@ function phStrip(ref){
 }
 function refreshPhotos(){
   if(!cur)return;
-  if(cur.kind==='gpos'){if($('#gposits'))renderGpos()}else if(cur.kind==='gset'){if($('#gsetits'))renderGset()}else if(cur.kind==='hrw'){if($('#hrwits'))renderHrw()}else if(cur.kind==='hrvi'){if($('#hrviits'))renderHrvi()}else if(cur.kind==='fpm'){if($('#fpmits'))renderFpm()}else if(cur.kind==='hrv'){if($('#hrvits'))renderHrv()}else if(cur.kind==='hbox'){if($('#hbits'))renderHb()}else if(cur.kind==='pump'){if($('#pumpits'))renderPump()}else if(cur.kind==='wpipe'){if($('#wpits'))renderWp()}else if(cur.kind==='dfit'){if($('#dfits'))renderDf()}else if(cur.kind==='slab'){if($('#slabs'))renderSlab()}else if(cur.kind==='sleeve'){if($('#sleeves'))renderSleeves()}else if(cur.kind==='wtest'){if($('#testRows'))renderTestRows()}else if(cur.kind==='drain'){if($('#spaces'))renderSpaces()}else{if($('#items'))renderItems();if($('#pipeRows'))renderPipeRows();if($('#fitRows'))renderFitRows();if($('#ductRows'))renderDuctRows();if($('#wireRows'))renderWireRows()}
+  if(cur.kind==='gpos'){if($('#gposits'))renderGpos()}else if(cur.kind==='gset'){if($('#gsetits'))renderGset()}else if(cur.kind==='hrw'){if($('#hrwits'))renderHrw()}else if(cur.kind==='hrvi'){if($('#hrviits'))renderHrvi()}else if(cur.kind==='gnd'){if($('#gndits'))renderGnd()}else if(cur.kind==='fpm'){if($('#fpmits'))renderFpm()}else if(cur.kind==='hrv'){if($('#hrvits'))renderHrv()}else if(cur.kind==='hbox'){if($('#hbits'))renderHb()}else if(cur.kind==='pump'){if($('#pumpits'))renderPump()}else if(cur.kind==='wpipe'){if($('#wpits'))renderWp()}else if(cur.kind==='dfit'){if($('#dfits'))renderDf()}else if(cur.kind==='slab'){if($('#slabs'))renderSlab()}else if(cur.kind==='sleeve'){if($('#sleeves'))renderSleeves()}else if(cur.kind==='wtest'){if($('#testRows'))renderTestRows()}else if(cur.kind==='drain'){if($('#spaces'))renderSpaces()}else{if($('#items'))renderItems();if($('#pipeRows'))renderPipeRows();if($('#fitRows'))renderFitRows();if($('#ductRows'))renderDuctRows();if($('#wireRows'))renderWireRows()}
   renderPhotos();
 }
 function orphan(ids){(cur.photos||[]).forEach(p=>{if(ids.includes(p.ref))p.ref=''})}
@@ -1401,12 +1405,13 @@ document.addEventListener('click',async e=>{
   toast(msg);if(b.isConnected){b.disabled=false;b.textContent='儲存'}
 });
 /* 照片說明：樓層＋位置＋項目（隨表單內容自動更新） */
-function photoWhere(r){return r.kind==='gpos'?gposLoc(r.form):r.kind==='gset'?(r.form.place||MAT_LOC):r.kind==='hrw'?hrviLoc(r.form):r.kind==='hrvi'?hrviLoc(r.form):r.kind==='fpm'?fpmLoc(r.form):r.kind==='hrv'?hrvLoc(r.form):r.kind==='hbox'?hbLoc(r.form):r.kind==='pump'?pumpLoc(r.form):r.kind==='wpipe'?wpLoc(r.form):r.kind==='drain'?drainLoc(r.form):r.kind==='sleeve'?sleeveLoc(r.form):r.kind==='slab'?slabLoc(r.form):r.kind==='dfit'?dfLoc(r.form):(r.location||'')}
+function photoWhere(r){return r.kind==='gpos'?gposLoc(r.form):r.kind==='gset'?(r.form.place||MAT_LOC):r.kind==='hrw'?hrviLoc(r.form):r.kind==='hrvi'?hrviLoc(r.form):r.kind==='gnd'?gndLoc(r.form):r.kind==='fpm'?fpmLoc(r.form):r.kind==='hrv'?hrvLoc(r.form):r.kind==='hbox'?hbLoc(r.form):r.kind==='pump'?pumpLoc(r.form):r.kind==='wpipe'?wpLoc(r.form):r.kind==='drain'?drainLoc(r.form):r.kind==='sleeve'?sleeveLoc(r.form):r.kind==='slab'?slabLoc(r.form):r.kind==='dfit'?dfLoc(r.form):(r.location||'')}
 function photoTarget(r,p){
   if(!p.ref)return '';
   if(r.kind==='gpos'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].equip||''}`.trim():''}
   if(r.kind==='hrw'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].model||''}`.trim():''}
   if(r.kind==='hrvi'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].model||''}`.trim():''}
+  if(r.kind==='gnd'){const x=r.form.items.find(x=>x.id===p.ref);return x?GND[x.k].name:''}
   if(r.kind==='fpm'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].no||''}`.trim():''}
   if(r.kind==='hrv'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}台 ${r.form.items[n].no||''}`.trim():''}
   if(r.kind==='hbox'){const n=r.form.items.findIndex(x=>x.id===p.ref);return n>=0?`第${n+1}箱`:''}
@@ -1565,7 +1570,7 @@ function slabPhotoPages(r){
   if(r.kind==='slab'&&printSys){const ids=new Set(r.form.items.filter(x=>x.sys===printSys).map(x=>x.id));list=list.filter(p=>!p.ref||ids.has(p.ref))}
   if(r.form&&Array.isArray(r.form.items)){const ix=p=>{const i=r.form.items.findIndex(x=>x.id===p.ref);return i<0?1e9:i};list=list.map((p,k)=>[p,ix(p),k]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(a=>a[0])} // 依查驗（第幾處）排序
   if(!list.length)return '';
-  const textOf=r.kind==='drain'?drainPhotoText:isPipeMat(r)?pipePhotoText:r.kind==='sleeve'?sleevePhotoText:r.kind==='dfit'?dfPhotoText:r.kind==='wpipe'?wpPhotoText:r.kind==='pump'?pumpPhotoText:r.kind==='hrvi'?hrviPhotoText:r.kind==='hrw'?hrwPhotoText:r.kind==='gset'?gsetPhotoText:r.kind==='gpos'?gposPhotoText:r.kind==='hbox'?hbPhotoText:r.kind==='hrv'?hrvPhotoText:r.kind==='fpm'?fpmPhotoText:r.kind==='slab'?slabPhotoText:genPhotoText;
+  const textOf=r.kind==='drain'?drainPhotoText:isPipeMat(r)?pipePhotoText:r.kind==='sleeve'?sleevePhotoText:r.kind==='dfit'?dfPhotoText:r.kind==='wpipe'?wpPhotoText:r.kind==='pump'?pumpPhotoText:r.kind==='hrvi'?hrviPhotoText:r.kind==='hrw'?hrwPhotoText:r.kind==='gset'?gsetPhotoText:r.kind==='gpos'?gposPhotoText:r.kind==='hbox'?hbPhotoText:r.kind==='hrv'?hrvPhotoText:r.kind==='gnd'?gndPhotoText:r.kind==='fpm'?fpmPhotoText:r.kind==='slab'?slabPhotoText:genPhotoText;
   const pr=proj(r.projectId)||{},H={...MED2_HDR,...(r.projectId==='p-nycuh-dorm'?{name:pr.name||'職務宿舍興建工程'}:{}),...(permitOf(pr)?{permit:permitOf(pr)}:{}),...(pr.no?{no:pr.no}:{})};
   const pages=[];for(let i=0;i<list.length;i+=3)pages.push(list.slice(i,i+3));
   const hdr=mhdrHTML(r);
@@ -3994,6 +3999,94 @@ function hbPhotoText(r,p){
 }
 
 
+/* ---------- 二期・電氣・材料：避雷接地材料（依現場「監造查驗(接地工程材料及避雷針設備)」查驗卡） ----------
+   每列：[欄位, 名稱, 標準值, 單位, 類型]；類型 t＝文字（可按「同標準」）、n＝量測、max＝不超過、min＝以上 */
+const GND={
+  tel:{name:'接地間異常電壓消除器',brand:'LPI',model:'TEL100-2L',rows:[['spec','規格','100KA 10/350μs','','t'],['len','長度','60','cm','n']]},
+  base:{name:'支撐架轉接底座',rows:[['pL','鋼板 長','400','mm','n'],['pW','鋼板 寬','400','mm','n'],['pT','鋼板 厚','6','mm','n'],
+    ['rW','加勁板 寬','150','mm','n'],['rH','加勁板 高','150','mm','n'],['rT','加勁板 厚','5','mm','n'],['mat','本體材質','不銹鋼(SUS304)','','t'],['hs','孔徑間距 Ø','300','mm','n'],['hd','孔徑尺寸 Ø','28','mm','n']]},
+  pole:{name:'避雷針SUS304支撐鋼架',rows:[['od','管外徑(OD)','76','mm','n'],['id','管內徑(ID)','70','mm','n'],['t','厚度','3','mm','n'],['len','管長度','300','cm','n'],['mat','本體材質','不銹鋼(SUS304)','','t']]},
+  rod:{name:'避雷針',brand:'LPI',model:'ESE-60-SS',sn:true,rows:[['tip','突針長度','10','cm','max'],['dia','受雷部針體直徑','20.46','mm','n'],['dt','觸發時間先行量△T','60','μs','min']]},
+  counter:{name:'雷擊計數器',brand:'LPI',model:'LSR2',sn:true,rows:[['dig','計數型式','機械式七位數','','t'],['w','外觀 寬','100','mm','n'],['h','外觀 高','100','mm','n'],['d','外觀 深','55','mm','n']]},
+  lamp:{name:'LED航空障礙燈',brand:'Chingmars',model:'CT15-LED',rows:[['volt','電壓','交流110V/220V','','t'],['bulb','燈泡','1W LED*12個','','t'],['amp','電流','0.1','A','n'],['ip','防護等級','IP65','','t'],
+    ['cov','燈罩直徑 Ø','125','mm','n'],['body','本體直徑 Ø','150','mm','n'],['h','總高','320','mm','n'],['sL','支撐架長度','100','cm','n'],['sD','支撐架管徑','1','"','n'],['sM','支撐架材質','不銹鋼(ST)','','t']]}};
+const newGndItem=k=>({id:uid(),k,brand:GND[k].brand||'',model:GND[k].model||'',serial:'',qty:'',std:Object.fromEntries(GND[k].rows.map(q=>[q[0],q[2]])),act:{}});
+const newGndForm=()=>({place:'',items:[],remark:''});
+const gndLoc=f=>f.place||MAT_LOC;
+const gndU=(v,u)=>{v=String(v==null?'':v).trim();return u&&/^[\d.]+$/.test(v)?v+u:v};
+const gndStd=(x,[k,,,u,t])=>{const v=gndU((x.std||{})[k],u);return !v?'':t==='max'?'不超過'+v:t==='min'?v+'以上':v};
+/* 只判定卡片上有明訂上下限的項目，其餘只記錄 */
+const gndBad=(x,[k,,,,t])=>{const a=num((x.act||{})[k]),s=num((x.std||{})[k]);return a!=null&&s!=null&&(t==='max'?a>s+1e-9:t==='min'?a<s-1e-9:false)};
+function gndItemHTML(i,x){const G=GND[x.k],b=`items.${i}`;x.std=x.std||{};x.act=x.act||{};
+  return `<div class="space">
+    <div class="sphead"><span class="spno num">${i+1}</span><b class="grow">${G.name}</b></div>
+    <div class="pbody" style="border-top:0;padding:0;background:none">
+      <label class="field"><span>廠牌</span>${inp(b+'.brand',x.brand,'廠牌')}</label>
+      <label class="field"><span>型號</span>${inp(b+'.model',x.model,'型號')}</label>
+      ${G.sn?`<label class="field"><span>序號</span>${inp(b+'.serial',x.serial,'序號')}</label>`:''}
+      <label class="field"><span>數量</span>${inp(b+'.qty',x.qty,'1',1)}</label>
+      <div class="fld wide"><span>標準值／實測值</span><div class="hrvt">${G.rows.map(q=>{const [k,l,,u,t]=q;return `<div class="hrvr" style="align-items:start"><b>${l}</b><label>標準值${t==='max'?'（不超過）':t==='min'?'（以上）':''}${inp(`${b}.std.${k}`,x.std[k],'')}</label><div><label>實測值${u?`（${u}）`:''}<input type="text" class="${gndBad(x,q)?'bad':''}" data-path="${b}.act.${k}" data-gk="${k}" value="${esc(x.act[k]||'')}" ${t==='t'?'':'inputmode="decimal"'}></label>${t==='t'?`<button type="button" class="btn small" data-gsame="${k}" data-i="${i}" style="margin-top:4px">同標準</button>`:''}</div></div>`}).join('')}</div></div>
+      <div class="fld wide"><span>此項照片</span>${phStrip(x.id)}</div>
+    </div>
+    <div class="row sptools"><button class="btn small" type="button" data-gn="copy" data-i="${i}">複製此項</button><span class="grow"></span><button class="btn small danger" type="button" data-gn="del" data-i="${i}">刪除</button></div>
+  </div>`}
+function renderGnd(){const f=cur.form,box=$('#gndits');if(!box)return;
+  box.innerHTML=f.items.length?f.items.map((x,i)=>gndItemHTML(i,x)).join(''):'<div class="empty">尚無材料，請按下方按鈕加入要查驗的材料。</div>';
+  const c=$('#gndCount');if(c)c.textContent=f.items.length}
+function viewGnd(r){
+  const p=proj(r.projectId),f=r.form;
+  setTop(`材料・避雷接地材料<span class="sub">${esc(p&&p.name)}</span>`,backOf(r));
+  $('#view').innerHTML=`
+  <section><p class="label">基本資料</p>
+    <div class="panel fields">
+      <label class="field"><span>查驗日期</span><input type="date" id="f_date" value="${esc(r.date)}"></label>
+      <label class="field"><span>存放位置</span><input type="text" data-path="place" value="${esc(f.place||'')}" list="gndLocList" placeholder="${MAT_LOC}"><datalist id="gndLocList"><option>${MAT_LOC}</option><option>1F</option></datalist></label>
+    </div></section>
+  <section><p class="label">避雷接地材料　共 <span class="num" id="gndCount">${f.items.length}</span> 項</p>
+    <div id="gndits" class="spaces"></div>
+    <div class="opts" style="margin-top:10px">${Object.entries(GND).map(([k,G])=>`<button type="button" class="opt" data-gadd="${k}">＋ ${G.name}</button>`).join('')}</div>
+    <button class="btn primary" data-gadd="all" type="button" style="width:100%;margin-top:10px">＋ 六種全部加入</button>
+    <p class="muted" style="margin:6px 0 0">加入後自動帶入廠牌、型號與標準值（可修改）。</p></section>
+  <section><p class="label">備註</p><div class="panel fields"><label class="field" style="grid-column:1/-1"><textarea data-path="remark">${esc(f.remark||'')}</textarea></label></div></section>
+  <section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">其他照片 <span class="muted" style="font-weight:400">（未指定）</span></p>
+    <label class="btn small">拍照／選照片<input type="file" data-phref="" accept="image/*" multiple hidden></label></div>
+    <div class="photos" id="photos"></div></section>`;
+  renderGnd();renderPhotos();
+  const v=$('#view');
+  $('#f_date').oninput=e=>{r.date=e.target.value;dirty()};
+  v.oninput=e=>{const el=e.target;if(!el.dataset.path||el.type==='file')return;const path=el.dataset.path;setP(f,path,el.value);
+    if(path==='place')r.location=gndLoc(f);
+    const m=path.match(/^items\.(\d+)\.(std|act)\.(\w+)$/);if(m){const x=f.items[+m[1]],q=GND[x.k].rows.find(a=>a[0]===m[3]),a=v.querySelector(`[data-path="items.${m[1]}.act.${m[3]}"]`);if(q&&a)a.classList.toggle('bad',gndBad(x,q))}
+    dirty()};
+  v.onchange=e=>{const m=(e.target.dataset.path||'').match(/^items\.(\d+)\.act\.(\w+)$/);if(!m)return;const x=f.items[+m[1]],q=GND[x.k].rows.find(a=>a[0]===m[2]);if(q&&gndBad(x,q))toast(`⚠ ${q[1]} 不符標準（${gndStd(x,q)}），請確認`)};
+  v.onclick=e=>{
+    const a=e.target.closest('[data-gadd]');
+    if(a){const ks=a.dataset.gadd==='all'?Object.keys(GND).filter(k=>!f.items.some(x=>x.k===k)):[a.dataset.gadd];if(!ks.length){toast('六種都已加入');return}
+      const n=f.items.length;f.items.push(...ks.map(newGndItem));renderGnd();dirty();const el=document.querySelectorAll('#gndits .space')[n];if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+    const g=e.target.closest('[data-gsame]');
+    if(g){const x=f.items[+g.dataset.i],k=g.dataset.gsame;x.act[k]=x.std[k]||'';const el=v.querySelector(`[data-path="items.${g.dataset.i}.act.${k}"]`);if(el)el.value=x.act[k];dirty();return}
+    const s=e.target.closest('[data-gn]');if(!s)return;const i=+s.dataset.i;
+    if(s.dataset.gn==='copy'){const cp=JSON.parse(JSON.stringify(f.items[i]));cp.id=uid();cp.serial='';cp.qty='';cp.act={};f.items.splice(i+1,0,cp)}
+    if(s.dataset.gn==='del'){if(!s.dataset.arm){s.dataset.arm='1';s.textContent='再按一次刪除';setTimeout(()=>{if(s.isConnected){s.dataset.arm='';s.textContent='刪除'}},2500);return}
+      const [d]=f.items.splice(i,1);orphan([d.id]);renderPhotos()}
+    renderGnd();dirty()};
+  saveBar(r);
+}
+/* 表5-5：項目多時依行數分頁 */
+function gndSheet(r){const v=x=>esc(x==null?'':x),cb=(on,l)=>`${on?'■':'□'}${l}`,ul=x=>`<span class="ul">${x?v(x):'&emsp;&emsp;&emsp;'}</span>`;
+  const row=x=>{const G=GND[x.k],ac=x.act||{};
+    const std=[x.brand?`廠牌:${v(x.brand)}`:'',x.model?`型號:${v(x.model)}`:'',...G.rows.map(q=>gndStd(x,q)?`${q[1]}:${v(gndStd(x,q))}`:'')].filter(Boolean).join('<br>');
+    const got=[x.brand?cb(true,`廠牌:${v(x.brand)}`):'',x.model?cb(true,`型號:${v(x.model)}`):'',G.sn?cb(!!x.serial,`序號:${ul(x.serial)}`):'',...G.rows.map(q=>cb(!!ac[q[0]],`${q[1]}:${ul(gndU(ac[q[0]],q[3]))}${gndBad(x,q)?' ×':''}`))].filter(Boolean).join('<br>');
+    return `<tr><td class="c">${v(G.name)}</td><td class="small">${std}</td><td class="c">${v(x.qty||'1')}</td><td class="small">${got}</td><td class="c"></td></tr>`};
+  const pages=[[]];let n=0;r.form.items.forEach(x=>{const h=GND[x.k].rows.length+(GND[x.k].sn?3:2)+.6;if(n&&n+h>38){pages.push([]);n=0}pages[pages.length-1].push(x);n+=h});
+  const blank='<tr><td></td><td class="c">以下空白</td><td></td><td></td><td></td></tr>';
+  return pages.map((g,i)=>{const h=sheet55(r,'避雷接地材料',g.map(row).join(''));return i<pages.length-1?h.replace(blank,''):h}).join('')}
+function gndPhotoText(r,p){const f=r.form,x=f.items.find(q=>q.id===p.ref),G=x&&GND[x.k];
+  const item=withSys(r,G?G.name:'避雷接地材料'),where=gndLoc(f);let desc=[];
+  if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
+  else if(x){if(x.brand)desc.push(`廠牌:${x.brand}`);if(x.model)desc.push(`型號:${x.model}`);if(x.serial)desc.push(`序號:${x.serial}`);
+    G.rows.forEach(q=>{const a=gndU((x.act||{})[q[0]],q[3]);if(a)desc.push(`${q[1]} 設計:${gndStd(x,q)} 實測:${a}`)});if(x.qty)desc.push(`數量:${x.qty}`)}
+  return {item,where,desc}}
 /* ---------- 二期・材料：消防泵浦（標準值／實際值） ---------- */
 const FPM_ROWS=[['brand','廠牌'],['model','型式'],['hp','馬力'],['head','揚程'],['flow','水量'],['hz','頻率'],['volt','電壓'],['start','啟動方式'],['L','泵浦尺寸 L'],['BL','泵浦尺寸 BL'],['BW','泵浦尺寸 BW'],['suc','吸入口徑'],['dis','吐出口徑']];
 const FPM_UNIT={hp:'HP',head:'M',flow:'LPM',hz:'Hz',volt:'V',L:'mm',BL:'mm',BW:'mm',suc:'mm',dis:'mm'};
@@ -4803,7 +4896,7 @@ function showPrint(list,back,title,editId){
       ${editId?`<button class="btn primary" id="doEdit">編輯</button>`:''}
       <button class="btn ${editId?'':'primary'}" id="doPrint">列印</button></div>
     ${list.length===1&&list[0].kind==='slab'&&list[0].form.items.some(x=>x.sys)?`<div class="stabs psys" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 10px">${['全部','電氣','弱電','消防','空調','其他'].filter(t=>t==='全部'||list[0].form.items.some(x=>x.sys===t)).map(t=>`<button type="button" class="${(printSys||'全部')===t?'on':''}" data-psys="${t}"${SYS_KEY[t]?` style="--c:var(--c-${SYS_KEY[t]})"`:''}>${t}</button>`).join('')}</div>`:''}
-    <div class="psheets" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 96px">${list.map(r=>(r.kind==='gen'?genSheet(r):r.kind==='drain'?drainSheet(r):r.kind==='wtest'?testSheet(r):r.kind==='sleeve'?sleeveSheet(r):r.kind==='slab'?slabSheet(r):r.kind==='dfit'?dfSheet(r):r.kind==='wpipe'?wpSheet(r):r.kind==='pump'?pumpSheet(r):r.kind==='hrvi'?hrviSheet(r):r.kind==='hrw'?hrwSheet(r):r.kind==='gset'?gsetSheet(r):r.kind==='gpos'?gposSheet(r):r.kind==='hbox'?hbSheet(r):r.kind==='hrv'?hrvSheet(r):r.kind==='fpm'?fpmSheet(r):isPipeMat(r)?(r.fitting?fitSheet(r):pipeSheet(r)):isFrWire(r)&&r.wires?wireSheet(r):sheetHTML(r))+photoPages(r)).join('')}</div>`;
+    <div class="psheets" style="padding:0 max(16px,env(safe-area-inset-left,0px)) 96px">${list.map(r=>(r.kind==='gen'?genSheet(r):r.kind==='drain'?drainSheet(r):r.kind==='wtest'?testSheet(r):r.kind==='sleeve'?sleeveSheet(r):r.kind==='slab'?slabSheet(r):r.kind==='dfit'?dfSheet(r):r.kind==='wpipe'?wpSheet(r):r.kind==='pump'?pumpSheet(r):r.kind==='hrvi'?hrviSheet(r):r.kind==='hrw'?hrwSheet(r):r.kind==='gset'?gsetSheet(r):r.kind==='gpos'?gposSheet(r):r.kind==='hbox'?hbSheet(r):r.kind==='hrv'?hrvSheet(r):r.kind==='gnd'?gndSheet(r):r.kind==='fpm'?fpmSheet(r):isPipeMat(r)?(r.fitting?fitSheet(r):pipeSheet(r)):isFrWire(r)&&r.wires?wireSheet(r):sheetHTML(r))+photoPages(r)).join('')}</div>`;
   $('#doPrint').onclick=()=>window.print();
   const bar=document.createElement('div');bar.className='printbar';
   bar.innerHTML=`<div class="savebar-in">${editId?`<button class="btn" id="doEdit2" type="button">編輯</button>`:''}<span class="grow"></span><button class="btn" id="doPdf2" type="button">⬇ 下載</button><button class="btn primary" id="doPrint2" type="button">列印</button></div>`;
@@ -4819,7 +4912,7 @@ function showPrint(list,back,title,editId){
       const rec=records.find(x=>x.id===td.dataset.rid),ph=rec&&rec.photos.find(q=>q.id===td.dataset.phid);if(!ph)return;
       const txt=td.innerText.split(/\n/).map(x=>x.trim()).filter(Boolean).join(' / ');
       const prev=ph.cap||'';ph.cap=txt;
-      const auto=(rec.kind==='wtest'&&/^p-nycuh/.test(rec.projectId)?testPhotoText:isPipeMat(rec)?pipePhotoText:rec.kind==='sleeve'?sleevePhotoText:rec.kind==='dfit'?dfPhotoText:rec.kind==='wpipe'?wpPhotoText:rec.kind==='pump'?pumpPhotoText:rec.kind==='hrvi'?hrviPhotoText:rec.kind==='hrw'?hrwPhotoText:rec.kind==='gset'?gsetPhotoText:rec.kind==='gpos'?gposPhotoText:rec.kind==='hbox'?hbPhotoText:rec.kind==='hrv'?hrvPhotoText:rec.kind==='fpm'?fpmPhotoText:rec.kind==='slab'?slabPhotoText:genPhotoText)(rec,{...ph,cap:''}).desc.join(' / ');
+      const auto=(rec.kind==='wtest'&&/^p-nycuh/.test(rec.projectId)?testPhotoText:isPipeMat(rec)?pipePhotoText:rec.kind==='sleeve'?sleevePhotoText:rec.kind==='dfit'?dfPhotoText:rec.kind==='wpipe'?wpPhotoText:rec.kind==='pump'?pumpPhotoText:rec.kind==='hrvi'?hrviPhotoText:rec.kind==='hrw'?hrwPhotoText:rec.kind==='gset'?gsetPhotoText:rec.kind==='gpos'?gposPhotoText:rec.kind==='hbox'?hbPhotoText:rec.kind==='hrv'?hrvPhotoText:rec.kind==='gnd'?gndPhotoText:rec.kind==='fpm'?fpmPhotoText:rec.kind==='slab'?slabPhotoText:genPhotoText)(rec,{...ph,cap:''}).desc.join(' / ');
       if(txt===auto)ph.cap='';
       if(ph.cap!==prev){rec.updated=Date.now();await DB.put('records',rec);toast('照片說明已儲存')}
       fitPhotoText(pa);
@@ -4997,7 +5090,7 @@ async function loadRoomsCloud(){
     {const o=JSON.parse(d.data().json);setRooms(o);LS.set('roomsCache',JSON.stringify(o));roomsChanged()}}catch(e){roomsErr=(e.code==='permission-denied'?'沒有讀取權限（帳號未加入名單）':e.code==='unavailable'?'目前離線，恢復網路後再試':'讀取失敗：'+(e.code||e.message))}
   if($('#setDlg').open)renderCloudBox()
 }
-function roomsChanged(){if(!cur)return softRender();if($('#sleeves')||$('#slabs')||$('#dfits')||$('#wpits')||$('#pumpits')||$('#hbits')||$('#hrvits')||$('#fpmits')||$('#hrviits')||$('#hrwits')||$('#gsetits')||$('#gposits'))refreshPhotos();else if($('#l_space_w'))$('#l_space_w').outerHTML=spaceLocField(cur)}
+function roomsChanged(){if(!cur)return softRender();if($('#sleeves')||$('#slabs')||$('#dfits')||$('#wpits')||$('#pumpits')||$('#hbits')||$('#hrvits')||$('#fpmits')||$('#gndits')||$('#hrviits')||$('#hrwits')||$('#gsetits')||$('#gposits'))refreshPhotos();else if($('#l_space_w'))$('#l_space_w').outerHTML=spaceLocField(cur)}
 function roomsSummary(){const a=Object.keys(MED2_ROOMS).length,b=Object.keys(DORM_ROOMS).length;return a||b?`空間資料：二期 ${a} 層、宿舍 ${b} 層`:`空間資料：尚未載入${roomsErr?'（'+roomsErr+'）':(Cloud.user?'':'（尚未登入）')}`}
 async function uploadRooms(file){
   try{const txt=await file.text(),o=JSON.parse(txt);if(o.app!=='site-inspection-rooms')throw new Error('這不是空間資料檔');

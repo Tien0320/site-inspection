@@ -529,7 +529,7 @@ dialog::backdrop{background:rgba(10,20,28,.5)}
 
 <script>
 "use strict";
-const APP_VERSION='2026.12.28-03';
+const APP_VERSION='2026.12.28-04';
 /* ---------- 基本設定 ---------- */
 const ICON = {
   elec:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
@@ -4009,8 +4009,9 @@ const GND={
   rod:{name:'避雷針',brand:'LPI',model:'ESE-60-SS',sn:true,rows:[['tip','突針長度','10','cm','max'],['dia','受雷部針體直徑','20.46','mm','n'],['dt','觸發時間先行量△T','60μs以上','','t']]},
   counter:{name:'雷擊計數器',brand:'LPI',model:'LSR2',sn:true,rows:[['dig','計數型式','機械式七位數','','t'],['w','外觀 寬','100','mm','n'],['h','外觀 高','100','mm','n'],['d','外觀 深','55','mm','n']]},
   lamp:{name:'LED航空障礙燈',brand:'Chingmars',model:'CT15-LED',rows:[['volt','電壓','交流110V/220V','','t'],['bulb','燈泡','1W LED*12個','','t'],['amp','電流','0.1A','','t'],['ip','防護等級','IP65','','t'],
-    ['cov','燈罩直徑 Ø','125','mm','n'],['body','本體直徑 Ø','150','mm','n'],['h','總高','320','mm','n'],['sL','支撐架長度','100','cm','n'],['sD','支撐架管徑','1','"','n'],['sM','支撐架材質','不銹鋼(ST)','','t']]}};
-const newGndItem=k=>({id:uid(),k,brand:GND[k].brand||'',model:GND[k].model||'',serial:'',qty:'',std:Object.fromEntries(GND[k].rows.map(q=>[q[0],q[2]])),act:{}});
+    ['cov','燈罩直徑 Ø','125','mm','n'],['body','本體直徑 Ø','150','mm','n'],['h','總高','320','mm','n'],['sL','支撐架長度','100','cm','n'],['sD','支撐架管徑','1','"','n'],['sM','支撐架材質','不銹鋼(ST)','','t']]},
+  bar:{name:'絕緣銅排',qty:'35',rows:[['mat','本體材質','銅','','t'],['L','長度','','mm','n'],['W','寬度','','mm','n'],['T','厚度','','mm','n']]}};
+const newGndItem=k=>({id:uid(),k,brand:GND[k].brand||'',model:GND[k].model||'',serial:'',qty:GND[k].qty||'',std:Object.fromEntries(GND[k].rows.map(q=>[q[0],q[2]])),act:{}});
 const newGndForm=()=>({place:'',items:[],remark:''});
 const gndLoc=f=>f.place||MAT_LOC;
 const gndU=(v,u)=>{v=String(v==null?'':v).trim();return u&&/^[\d.]+$/.test(v)?v+u:v};
@@ -4048,7 +4049,7 @@ function viewGnd(r){
   <section><p class="label">避雷接地材料　共 <span class="num" id="gndCount">${f.items.length}</span> 項</p>
     <div id="gndits" class="spaces"></div>
     <div class="opts" style="margin-top:10px">${Object.entries(GND).map(([k,G])=>`<button type="button" class="opt" data-gadd="${k}">＋ ${G.name}</button>`).join('')}</div>
-    <button class="btn primary" data-gadd="all" type="button" style="width:100%;margin-top:10px">＋ 六種全部加入</button>
+    <button class="btn primary" data-gadd="all" type="button" style="width:100%;margin-top:10px">＋ 全部加入</button>
     <p class="muted" style="margin:6px 0 0">加入後自動帶入廠牌、型號與標準值（可修改）；不需量測的項目按「符合」勾選即可。</p></section>
   <section><p class="label">備註</p><div class="panel fields"><label class="field" style="grid-column:1/-1"><textarea data-path="remark">${esc(f.remark||'')}</textarea></label></div></section>
   <section><div class="row" style="margin-bottom:8px"><p class="label grow" style="margin:0">其他照片 <span class="muted" style="font-weight:400">（未指定）</span></p>
@@ -4064,7 +4065,7 @@ function viewGnd(r){
   v.onchange=e=>{const m=(e.target.dataset.path||'').match(/^items\.(\d+)\.act\.(\w+)$/);if(!m)return;const x=f.items[+m[1]],q=GND[x.k].rows.find(a=>a[0]===m[2]);if(q&&gndBad(x,q))toast(`⚠ ${q[1]} 不符標準（${gndStd(x,q)}），請確認`)};
   v.onclick=e=>{
     const a=e.target.closest('[data-gadd]');
-    if(a){const ks=a.dataset.gadd==='all'?Object.keys(GND).filter(k=>!f.items.some(x=>x.k===k)):[a.dataset.gadd];if(!ks.length){toast('六種都已加入');return}
+    if(a){const ks=a.dataset.gadd==='all'?Object.keys(GND).filter(k=>!f.items.some(x=>x.k===k)):[a.dataset.gadd];if(!ks.length){toast('全部種類都已加入');return}
       const n=f.items.length;f.items.push(...ks.map(newGndItem));renderGnd();dirty();const el=document.querySelectorAll('#gndits .space')[n];if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
     const o=e.target.closest('.opt[data-mode="bool"]');
     if(o){const nv=!getP(f,o.dataset.path);setP(f,o.dataset.path,nv);o.classList.toggle('on',nv);o.setAttribute('aria-pressed',nv);o.textContent=(nv?'☑':'☐')+o.textContent.slice(1);dirty();return}
@@ -4088,7 +4089,7 @@ function gndPhotoText(r,p){const f=r.form,x=f.items.find(q=>q.id===p.ref),G=x&&G
   const item=withSys(r,G?G.name:'避雷接地材料'),where=gndLoc(f);let desc=[];
   if(p.cap)desc=p.cap.split(/\s+\/\s+|\n/);
   else if(x){gndFix(x);if(x.brand)desc.push(`廠牌:${x.brand}`);if(x.model)desc.push(`型號:${x.model}`);if(x.serial)desc.push(`序號:${x.serial}`);
-    G.rows.forEach(q=>{const a=gndAct(x,q);if(a)desc.push(q[4]==='t'?`${q[1]}:${a}`:`${q[1]} 設計:${gndStd(x,q)} 實測:${a}`)});if(x.qty)desc.push(`數量:${x.qty}`)}
+    G.rows.forEach(q=>{const a=gndAct(x,q);if(a)desc.push(q[4]==='t'?`${q[1]}:${a}`:`${q[1]}${gndStd(x,q)?` 設計:${gndStd(x,q)}`:''} 實測:${a}`)});if(x.qty)desc.push(`數量:${x.qty}`)}
   return {item,where,desc}}
 /* ---------- 二期・材料：消防泵浦（標準值／實際值） ---------- */
 const FPM_ROWS=[['brand','廠牌'],['model','型式'],['hp','馬力'],['head','揚程'],['flow','水量'],['hz','頻率'],['volt','電壓'],['start','啟動方式'],['L','泵浦尺寸 L'],['BL','泵浦尺寸 BL'],['BW','泵浦尺寸 BW'],['suc','吸入口徑'],['dis','吐出口徑']];
